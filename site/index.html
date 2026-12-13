@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Investment · Quality portfolio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <span class="label">investment</span>
+      <h1>Quality portfolio</h1>
+      <p class="sub">25 profitable, cash-backed, sensibly priced S&amp;P 500 companies · reviewed every 15 March and 15 September · held for years</p>
+    </div>
+    <p class="disclaimer">Model portfolio for personal research. Not investment advice.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="status" class="status" hidden></div>
+
+  <section class="cards" id="cards"></section>
+
+  <section>
+    <h2>What to do now</h2>
+    <div id="todo"></div>
+  </section>
+
+  <section>
+    <h2>Holdings</h2>
+    <div class="table-wrap"><table id="holdings"></table></div>
+    <p class="note" id="holdings-note"></p>
+  </section>
+
+  <section>
+    <h2>Performance since start</h2>
+    <div id="chart" class="chart"></div>
+    <p class="note">Total return of the model (equal amounts at each purchase, cash kept between reviews) against SPY (S&amp;P 500) and QUAL (iShares MSCI USA Quality Factor ETF), all with dividends reinvested.</p>
+  </section>
+
+  <section>
+    <h2>Latest review</h2>
+    <div id="review-summary"></div>
+    <div class="toggle"><label><input type="checkbox" id="show-all"> Show every scored company, not only those that pass</label></div>
+    <div class="table-wrap"><table id="ranking"></table></div>
+    <details id="unscored-box"><summary>Companies that could not be scored</summary><div class="table-wrap"><table id="unscored"></table></div></details>
+  </section>
+
+  <section>
+    <h2>Closed positions</h2>
+    <div class="table-wrap"><table id="closed"></table></div>
+  </section>
+
+  <section>
+    <h2>The rules (fixed)</h2>
+    <ol class="rules">
+      <li><b>Universe:</b> current S&amp;P 500 members, excluding Financials and Real Estate (gross profit has no meaning there).</li>
+      <li><b>Quality check</b> from the latest SEC filings. A company must pass all four:
+        <ul>
+          <li>net income over the last 12 months is positive;</li>
+          <li>operating cash flow is at least as large as net income;</li>
+          <li>gross profit ÷ total assets is in the top 40% of its sector;</li>
+          <li>debt ÷ total assets is not in the worst 20% of its sector.</li>
+        </ul></li>
+      <li><b>Ranking:</b> half gross profitability, half book-to-market (cheapness), each as a percentile within the sector.</li>
+      <li><b>Portfolio:</b> 25 stocks, equal amounts, at most 5 per sector.</li>
+      <li><b>Buying:</b> only companies that pass and rank in the top 20%. If fewer than needed, the next-best passing companies above the keep line fill the rest.</li>
+      <li><b>Keeping:</b> a holding stays while it passes the check and ranks in the top 50%.</li>
+      <li><b>Selling:</b> only at a review. A failed check means sell. A holding that only slipped in rank, is in profit and is not yet past 24 months is held until the day after its 24-month mark (Indian long-term capital gains: 12.5% instead of your slab rate).</li>
+      <li><b>Between reviews:</b> sell only on a bankruptcy filing (8-K item 1.03); a restatement warning (item 4.02) is flagged for you to check.</li>
+      <li><b>Not used:</b> stop-losses, price targets, earnings blackouts, momentum, current ratio.</li>
+    </ol>
+    <p class="note">Based on Novy-Marx (2013) gross profitability, Ball et al. (2016) cash-based profitability, Novy-Marx &amp; Velikov (2016) buy/hold spreads, and MSCI's quality index practice. The cut-offs are round numbers chosen in advance and never tuned.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>Data: S&amp;P 500 list from Wikipedia; fundamentals from SEC EDGAR filings; prices from Yahoo Finance. Updated every Saturday by GitHub Actions. <span id="meta"></span></p>
+  <p>Model trades happen at the closing price before each review; use your own trade dates for tax. Check tax treatment with a CA.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
