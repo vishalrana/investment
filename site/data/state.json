@@ -4,7 +4,7 @@
  "inception_date": null,
  "next_review_due": "2026-12-13",
  "last_review": null,
- "last_run": null,
+ "last_run": "2026-12-13T09:34:24+00:00",
  "price_date": null,
  "cash": 100.0,
  "positions": [],
@@ -14,7 +14,8 @@
  "actions": [],
  "alerts": [],
  "status": {
-  "ok": true,
-  "message": "Waiting for the first review."
+  "ok": false,
+  "message": "Review not applied on 2026-12-13: Only 67% of the universe could be scored. It will be retried next week.",
+  "warnings": []
  }
 }
