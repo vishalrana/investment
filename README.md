@@ -17,6 +17,10 @@ A long-term quality portfolio of 25 US large caps, kept separate from the `stock
 
 A review that would rest on incomplete data (more than 5% of SEC or price requests failing, or under 70% of companies scorable) is not applied; the job fails visibly and the next Saturday retries.
 
+## Historical test
+
+`.github/workflows/backtest.yml` (run by hand) puts the current rules through every review since March 2012: same code, S&P 500 members on each date, and only SEC figures filed before each review. Results go to `site/data/backtest.json` and the site's "Historical test" section, with SPY, QUAL and an equal-weight portfolio of every scored company for comparison. Companies later taken over or bankrupt are mostly missing from the data, so read the model against the equal-weight universe first.
+
 ## Secrets (GitHub → Settings → Secrets and variables → Actions)
 
 | Secret | Purpose |
