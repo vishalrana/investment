@@ -49,27 +49,24 @@ def test_ttm_four_quarters():
     assert sec.ttm(gaap, sec.OCF_TAGS, TODAY).value == 46
 
 
-def test_stale_preferred_tag_falls_back_to_fresh_tag():
+def test_ttm_pools_synonym_tags():
+    # Annual figure under one tag, this year's and last year's year-to-date under its synonym.
     gaap = section(
-        Revenues=[fact("2023-01-01", "2023-12-31", 1, "10-K", "2024-02-01")],
-        RevenueFromContractWithCustomerExcludingAssessedTax=[fact("2025-10-01", "2026-09-30", 500, "10-K")])
-    f = sec.ttm(gaap, sec.REVENUE_TAGS, TODAY)
-    assert f.value == 500 and "RevenueFromContract" in f.method
+        NetCashProvidedByUsedInOperatingActivities=[fact("2025-01-01", "2025-12-31", 100, "10-K", "2026-02-15")],
+        NetCashProvidedByUsedInOperatingActivitiesContinuingOperations=[
+            fact("2026-01-01", "2026-09-30", 90), fact("2025-01-01", "2025-09-30", 70)])
+    f = sec.ttm(gaap, sec.OCF_TAGS, TODAY)
+    assert f.value == pytest.approx(120) and f.method.startswith("annual+ytd")
+    # Where both tags report the same period, the first tag wins.
+    both = dict(gaap, NetCashProvidedByUsedInOperatingActivities={"units": {"USD": [
+        fact("2025-01-01", "2025-12-31", 100, "10-K", "2026-02-15"), fact("2026-01-01", "2026-09-30", 95)]}})
+    assert sec.ttm(both, sec.OCF_TAGS, TODAY).value == pytest.approx(125)
 
 
 def test_restatement_replaces_original():
     gaap = section(NetIncomeLoss=[fact("2025-10-01", "2026-09-30", 50, "10-K", "2026-11-01"),
                                   fact("2025-10-01", "2026-09-30", 40, "10-K/A", "2026-12-01")])
     assert sec.ttm(gaap, sec.NET_INCOME_TAGS, TODAY).value == 40
-
-
-def test_gross_profit_line_or_revenue_minus_cost():
-    derived = section(Revenues=[fact("2025-10-01", "2026-09-30", 1000, "10-K")],
-                      CostOfRevenue=[fact("2025-10-01", "2026-09-30", 600, "10-K")])
-    assert sec.gross_profit(derived, TODAY).value == 400
-    with_line = dict(derived, GrossProfit={"units": {"USD": [fact("2025-10-01", "2026-09-30", 410, "10-K")]}})
-    assert sec.gross_profit(with_line, TODAY).value == 410
-    assert sec.gross_profit(section(Revenues=[fact("2025-10-01", "2026-09-30", 1, "10-K")]), TODAY) is None
 
 
 def test_balance_sheet_debt_rules():
@@ -82,6 +79,30 @@ def test_balance_sheet_debt_rules():
     gone = sec.balance_sheet(section(**base, LongTermDebt=[fact(None, "2025-09-30", 300)]), TODAY)
     assert gone["debt"] is None                                                  # unknown, not zero
     assert sec.balance_sheet(section(Assets=[fact(None, "2025-01-31", 1)]), TODAY)["status"] == "stale"
+
+
+def test_debt_fallbacks():
+    two_dates = dict(Assets=[fact(None, "2025-12-31", 900), fact(None, "2026-09-30", 1000)],
+                     StockholdersEquity=[fact(None, "2026-09-30", 400)])
+    # Debt tagged only at fiscal year-end: use that balance sheet, with its own assets.
+    fy = sec.balance_sheet(section(**two_dates, LongTermDebt=[fact(None, "2025-12-31", 270)]), TODAY)
+    assert fy["debt"] == 270 and fy["da"] == pytest.approx(0.3) and fy["debt_date"] == "2025-12-31"
+    # Borrowings last tagged over 400 days ago: debt-free if equity is at least 30% of assets ...
+    old = [fact(None, "2024-06-30", 300)]
+    free = sec.balance_sheet(section(**two_dates, LongTermDebt=old,
+                                     FinanceLeaseLiability=[fact(None, "2026-09-30", 10)]), TODAY)
+    assert free["debt"] == 10 and free["da"] == pytest.approx(0.01)
+    # ... otherwise unknown.
+    thin = dict(two_dates, StockholdersEquity=[fact(None, "2026-09-30", 200)])
+    assert sec.balance_sheet(section(**thin, LongTermDebt=old), TODAY)["debt"] is None
+    # Convertible notes count, current and non-current once each.
+    conv = sec.balance_sheet(section(**two_dates, ConvertibleDebtNoncurrent=[fact(None, "2026-09-30", 100)],
+                                     ConvertibleNotesPayableCurrent=[fact(None, "2026-09-30", 20)]), TODAY)
+    assert conv["debt"] == 120
+    # Current debt tagged only as DebtCurrent is added to non-current long-term debt.
+    cur = sec.balance_sheet(section(**two_dates, LongTermDebtNoncurrent=[fact(None, "2026-09-30", 300)],
+                                    DebtCurrent=[fact(None, "2026-09-30", 40)]), TODAY)
+    assert cur["debt"] == 340
 
 
 def test_shares_cover_classes_summed_else_diluted():
@@ -113,12 +134,12 @@ def make_table(n_per_sector=10, sectors=("Industrials", "Information Technology"
             i += 1
             rows.append({"ticker": f"T{i}", "name": f"Co {i}", "sector": s, "cik": i, "price": 10.0,
                          "ni_ttm": 10.0 if k != 0 else -1.0, "ocf_ttm": 12.0 if k != 1 else 5.0,
-                         "gp_ttm": 10.0 * (k + 1), "assets": 100.0, "debt": 5.0 * k, "equity": 50.0,
+                         "assets": 100.0, "debt": 5.0 * k, "equity": 50.0,
                          "shares": 10.0, "market_cap": 100.0, "period_end": "2026-09-30",
-                         "balance_date": "2026-09-30", "gpa": (k + 1) / 10, "da": 0.05 * k,
+                         "balance_date": "2026-09-30", "cfa": (k + 1) / 10, "da": 0.05 * k,
                          "bm": 0.5 + 0.1 * ((k * 7) % 10), "missing": ""})
     rows.append(dict(rows[0], ticker="BANK", cik=999, sector="Financials"))
-    rows.append(dict(rows[0], ticker="GAP", cik=998, sector="Industrials", gpa=None, missing="gross profit"))
+    rows.append(dict(rows[0], ticker="GAP", cik=998, sector="Industrials", cfa=None, missing="operating cash flow"))
     return pd.DataFrame(rows)
 
 
@@ -128,13 +149,13 @@ def test_score_percentiles_and_gate():
     assert not t.loc[t.ticker == "GAP", "scored"].item()
     ind = t[(t.sector == "Industrials") & t.scored]
     assert len(ind) == 10
-    # top 40% by gross profitability = 4 stocks per sector pass gate_gp
-    assert int(ind["gate_gp"].sum()) == 4
+    # top 40% by cash profitability = 4 stocks per sector pass gate_cfa
+    assert int(ind["gate_cfa"].sum()) == 4
     # worst 20% by debt = 2 stocks per sector fail gate_debt
     assert int((~ind["gate_debt"].astype(bool)).sum()) == 2
     # passes needs all four
     for r in t[t.scored].itertuples():
-        assert r.passes == (r.ni_ttm > 0 and r.ocf_ttm >= r.ni_ttm and r.gp_pct > 60 and r.debt_pct <= 80)
+        assert r.passes == (r.ni_ttm > 0 and r.ocf_ttm >= r.ni_ttm and r.cfa_pct > 60 and r.debt_pct <= 80)
     # sorted by composite
     comps = t[t.scored]["composite"].tolist()
     assert comps == sorted(comps, reverse=True)
@@ -146,9 +167,9 @@ def table_for_review(n=40, sectors=6):
     for i in range(n):
         rows.append({"ticker": f"S{i}", "name": f"Stock {i}", "sector": f"Sector{i % sectors}", "cik": i,
                      "price": 50.0 + i, "excluded": False, "scored": True, "passes": i % 7 != 3,
-                     "composite": 100.0 - i, "composite_pct": 100.0 - i * 1.0, "gp_pct": 80.0, "bm_pct": 50.0,
+                     "composite": 100.0 - i, "composite_pct": 100.0 - i * 1.0, "cfa_pct": 80.0, "bm_pct": 50.0,
                      "debt_pct": 30.0, "missing": "", "gate_profit": True, "gate_cash": True,
-                     "gate_gp": i % 7 != 3, "gate_debt": True})
+                     "gate_cfa": i % 7 != 3, "gate_debt": True})
     return pd.DataFrame(rows)
 
 
@@ -199,7 +220,7 @@ def test_left_index_and_data_gap():
     portfolio.review(state, table, dt.date(2026, 12, 11), TODAY)
     a, b = state["positions"][:2]
     t2 = table[table.cik != a["cik"]].copy()
-    t2.loc[t2.cik == b["cik"], ["scored", "missing"]] = [False, "gross profit"]
+    t2.loc[t2.cik == b["cik"], ["scored", "missing"]] = [False, "operating cash flow"]
     portfolio.review(state, t2, dt.date(2027, 3, 19), dt.date(2027, 3, 20))
     ciks = {p["cik"] for p in state["positions"]}
     assert a["cik"] not in ciks
@@ -301,12 +322,10 @@ def test_price_fetch_parses_multiindex_and_retries_missing():
 def test_missing_items_come_with_diagnostic_notes():
     gaap = section(
         NetIncomeLoss=[fact("2025-10-01", "2026-09-30", 50, "10-K")],
-        Revenues=[fact("2025-10-01", "2026-09-30", 900, "10-K")],
-        CostsAndExpenses=[fact("2025-10-01", "2026-09-30", 800, "10-K")],
         Assets=[fact(None, "2026-09-30", 1000)],
         StockholdersEquity=[fact(None, "2026-09-30", 400)],
         LongTermDebt=[fact(None, "2025-09-30", 300)])
     m = sec.company_metrics({"facts": {"us-gaap": gaap}}, TODAY)
-    assert "gross profit" in m["missing"] and "debt" in m["missing"]
-    assert "CostsAndExpenses" in m["notes"]["gross profit"] and "Revenues" in m["notes"]["gross profit"]
+    assert "operating cash flow" in m["missing"] and "debt" in m["missing"]
+    assert "operating cash flow" in m["notes"]
     assert "LongTermDebt" in m["notes"]["debt"] and "2025-09-30" in m["notes"]["debt"]
