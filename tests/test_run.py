@@ -34,8 +34,7 @@ def fake_facts(cik):
         "us-gaap": {
             "NetIncomeLoss": {"units": {"USD": [q("2025-10-01", "2026-09-30", ni, "10-K")]}},
             "NetCashProvidedByUsedInOperatingActivities": {"units": {"USD": [
-                q("2025-10-01", "2026-09-30", 70.0 if k != 1 else 20.0, "10-K")]}},
-            "GrossProfit": {"units": {"USD": [q("2025-10-01", "2026-09-30", 20.0 * (k + 1), "10-K")]}},
+                q("2025-10-01", "2026-09-30", 55.0 + 6.0 * k + cik % 3 if k != 1 else 20.0, "10-K")]}},
             "Assets": {"units": {"USD": [inst("2026-09-30", 1000.0)]}},
             "LongTermDebt": {"units": {"USD": [inst("2026-09-30", 30.0 * k)]}},
             "StockholdersEquity": {"units": {"USD": [inst("2026-09-30", 100.0 + 37 * (cik % 7))]}},
