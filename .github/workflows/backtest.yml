@@ -1,0 +1,49 @@
+name: Historical test
+
+# Runs the current rules through every review since 2012 on point-in-time data and saves
+# site/data/backtest.json, which the site shows under "Historical test". Run it by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-update   # never at the same time as the weekly job, so their commits don't clash
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: python -m pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Historical test
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python -m invest.backtest
+
+      - name: Save results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/backtest.json
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Historical test $(date -u +%F)"
+            git pull --rebase
+            git push
+          fi
