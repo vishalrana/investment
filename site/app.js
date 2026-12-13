@@ -164,10 +164,10 @@
       const all = $("show-all").checked;
       const rows = review.ranking.filter((r) => all || r.passes);
       const tick = (v) => (v ? "✓" : "✗");
-      const head = "<tr><th>#</th><th>Ticker</th><th>Company</th><th>Sector</th><th>Rank</th><th class='num'>Gross profit / assets</th><th class='num'>Debt / assets</th><th class='num'>Book / price</th><th title='profit · cash · gross profitability · debt'>Checks</th><th></th></tr>";
+      const head = "<tr><th>#</th><th>Ticker</th><th>Company</th><th>Sector</th><th>Rank</th><th class='num'>Cash flow / assets</th><th class='num'>Debt / assets</th><th class='num'>Book / price</th><th title='profit · cash · cash profitability · debt'>Checks</th><th></th></tr>";
       const body = rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.ticker)}</b></td><td>${esc(r.name)}</td><td>${esc(r.sector)}</td>` +
-        `<td>${topPct(r.composite_pct)}</td><td class="num">${num(r.gpa, 3)}</td><td class="num">${num(r.da, 3)}</td><td class="num">${num(r.bm, 3)}</td>` +
-        `<td>${r.passes ? '<span class="pill">pass</span>' : '<span class="pill fail">' + [r.gate_profit, r.gate_cash, r.gate_gp, r.gate_debt].map(tick).join(" ") + "</span>"}</td>` +
+        `<td>${topPct(r.composite_pct)}</td><td class="num">${num(r.cfa, 3)}</td><td class="num">${num(r.da, 3)}</td><td class="num">${num(r.bm, 3)}</td>` +
+        `<td>${r.passes ? '<span class="pill">pass</span>' : '<span class="pill fail">' + [r.gate_profit, r.gate_cash, r.gate_cfa, r.gate_debt].map(tick).join(" ") + "</span>"}</td>` +
         `<td>${held.has(r.ticker) ? "held" : ""}</td></tr>`).join("");
       $("ranking").innerHTML = head + body;
     };
