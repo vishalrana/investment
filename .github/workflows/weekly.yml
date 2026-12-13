@@ -1,0 +1,70 @@
+name: Weekly update
+
+# Every Saturday: roll prices forward, act on tax-hold dates and 8-K events, and run the
+# twice-yearly review when it is due (15 March / 15 September). A missed or failed review is
+# retried the next Saturday. "Run workflow" with force_review = true runs a review now.
+on:
+  schedule:
+    - cron: "17 14 * * 6"
+  workflow_dispatch:
+    inputs:
+      force_review:
+        description: "Run a full review now"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: python -m pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Update portfolio
+        id: update
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          FORCE_REVIEW: ${{ inputs.force_review }}
+        run: python -m invest.run
+
+      - name: Save results
+        if: always() && steps.update.conclusion != 'skipped'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            git commit -m "Portfolio data $(date -u +%F)"
+            git push
+          fi
+
+      - name: Deploy site
+        if: always() && steps.update.conclusion != 'skipped'
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$DEPLOY_HOOK" ]; then
+            curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Vercel deploy triggered."
+          else
+            echo "VERCEL_DEPLOY_HOOK is not set; relying on Vercel's Git integration."
+          fi
