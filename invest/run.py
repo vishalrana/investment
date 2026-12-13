@@ -151,9 +151,9 @@ def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> 
         portfolio.start_benchmarks(state, px, price_date)
     state["price_date"] = state.get("price_date") or price_date.isoformat()
 
-    keep_cols = ["ticker", "name", "sector", "price", "composite_pct", "gp_pct", "bm_pct", "debt_pct",
-                 "gpa", "da", "bm", "ni_ttm", "ocf_ttm", "period_end", "balance_date", "passes",
-                 "gate_profit", "gate_cash", "gate_gp", "gate_debt"]
+    keep_cols = ["ticker", "name", "sector", "price", "composite_pct", "cfa_pct", "bm_pct", "debt_pct",
+                 "cfa", "da", "bm", "ni_ttm", "ocf_ttm", "period_end", "balance_date", "passes",
+                 "gate_profit", "gate_cash", "gate_cfa", "gate_debt"]
     scored = table[table["scored"]][keep_cols].to_dict(orient="records")
     unscored = table[~table["scored"] & ~table["excluded"]][["ticker", "name", "sector", "missing"]]
     details = dict(summary)
