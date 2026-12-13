@@ -2,8 +2,8 @@
 SEC EDGAR access and the numbers the quality gate needs.
 
 All figures come from companies' own XBRL filings (companyfacts API). Flow items (net income,
-operating cash flow, revenue, cost of revenue, gross profit) are trailing twelve months; balance
-sheet items (assets, debt, equity) are taken at the latest balance-sheet date.
+operating cash flow) are trailing twelve months; balance-sheet items (assets, debt, equity) are taken
+at the latest balance-sheet date.
 """
 from __future__ import annotations
 
@@ -33,32 +33,39 @@ REPORT_FORMS = {
 NET_INCOME_TAGS = ("NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic")
 OCF_TAGS = ("NetCashProvidedByUsedInOperatingActivities",
             "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
-GROSS_PROFIT_TAGS = ("GrossProfit",)
-REVENUE_TAGS = (
-    "Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-    "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet",
-    "SalesRevenueGoodsNet", "SalesRevenueServicesNet",
-)
-COST_TAGS = (
-    "CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfServices",
-    "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization",
-)
 EQUITY_TAGS = ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")
-# Interest-bearing borrowings (operating lease liabilities are left out on purpose: they are an
-# operating cost, and counting them would penalise retailers and restaurants for renting stores).
+TOTAL_EQUITY_TAGS = ("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "StockholdersEquity")
+# Interest-bearing borrowings. Operating lease liabilities are left out on purpose: they are an
+# operating cost, and counting them would penalise retailers and restaurants for renting stores.
 DEBT_TAGS = (
     "LongTermDebt", "LongTermDebtNoncurrent", "LongTermDebtCurrent",
     "LongTermDebtAndCapitalLeaseObligations", "LongTermDebtAndCapitalLeaseObligationsCurrent",
     "ShortTermBorrowings", "CommercialPaper", "DebtCurrent",
-    "FinanceLeaseLiability", "FinanceLeaseLiabilityNoncurrent", "FinanceLeaseLiabilityCurrent",
 )
-OTHER_DEBT_TAGS = (
-    "SecuredDebt", "UnsecuredDebt", "SecuredLongTermDebt", "UnsecuredLongTermDebt", "NotesPayable",
-    "LongTermNotesPayable", "SeniorNotes", "ConvertibleNotesPayable", "LineOfCredit",
-    "LongTermLineOfCredit", "OtherLongTermDebt",
+LEASE_TAGS = ("FinanceLeaseLiability", "FinanceLeaseLiabilityNoncurrent", "FinanceLeaseLiabilityCurrent")
+# Totals some companies tag instead of the lines above (the first two include finance leases).
+TOTAL_DEBT_TAGS = (
+    "DebtAndCapitalLeaseObligations", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+    "DebtLongtermAndShorttermCombinedAmount",
 )
-DILUTED_SHARES_TAGS = ("WeightedAverageNumberOfDilutedSharesOutstanding",
-                       "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
+# Less common lines, used only when none of the above is tagged at the date. Each family counts once:
+# its total if tagged, otherwise the sum of its parts (first tag present in each group of synonyms).
+OTHER_DEBT_FAMILIES = (
+    (("ConvertibleNotesPayable",),
+     (("ConvertibleDebtNoncurrent", "ConvertibleLongTermNotesPayable"),
+      ("ConvertibleDebtCurrent", "ConvertibleNotesPayableCurrent"))),
+    (("NotesPayable", "SeniorNotes"), (("LongTermNotesPayable", "SeniorLongTermNotes"), ("NotesPayableCurrent",))),
+    (("LineOfCredit",), (("LongTermLineOfCredit",),)),
+    (("SecuredDebt",), (("SecuredLongTermDebt",),)),
+    (("UnsecuredDebt",), (("UnsecuredLongTermDebt",),)),
+    (("OtherLongTermDebt",), (("OtherLongTermDebtNoncurrent",), ("OtherLongTermDebtCurrent",))),
+)
+OTHER_DEBT_TAGS = tuple(dict.fromkeys(
+    t for totals, groups in OTHER_DEBT_FAMILIES for t in totals + tuple(x for g in groups for x in g)))
+BORROWING_TAGS = DEBT_TAGS + TOTAL_DEBT_TAGS + OTHER_DEBT_TAGS
+SHARE_COUNT_TAGS = ("WeightedAverageNumberOfDilutedSharesOutstanding",
+                    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+                    "WeightedAverageNumberOfSharesOutstandingBasic")
 
 
 class FetchError(RuntimeError):
@@ -204,16 +211,23 @@ def _ttm_one(facts: List[Dict[str, Any]], today: dt.date) -> Tuple[Optional[Flow
 
 
 def ttm(section: Dict[str, Any], tags: Tuple[str, ...], today: dt.date, unit: str = "USD") -> Optional[Flow]:
-    """Freshest trailing-twelve-month value across the tags (earlier tags win ties)."""
-    best: Optional[Flow] = None
+    """Trailing-twelve-month value, with the tags pooled as synonyms: companies switch tags between
+    years or between 10-K and 10-Q. For a period found under several tags the earliest tag in `tags`
+    wins; within a tag the most recently filed figure wins (a restatement replaces the original)."""
+    pooled: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    used: List[str] = []
     for tag in tags:
-        flow, _ = _ttm_one(_facts(section, tag, unit), today)
-        if flow is None:
-            continue
-        flow.method = f"{flow.method}:{tag}"
-        if best is None or flow.period_end > best.period_end:
-            best = flow
-    return best
+        facts = _latest_by_key((f for f in _facts(section, tag, unit) if f.get("start")),
+                               key=lambda f: (f["start"], f["end"]))
+        for key, f in facts.items():
+            if key not in pooled:
+                pooled[key] = f
+                if tag not in used:
+                    used.append(tag)
+    flow, _ = _ttm_one(list(pooled.values()), today)
+    if flow is not None:
+        flow.method = f"{flow.method}:{'+'.join(used)}"
+    return flow
 
 
 def _instants(section: Dict[str, Any], tag: str, unit: str = "USD") -> Dict[dt.date, float]:
@@ -221,76 +235,98 @@ def _instants(section: Dict[str, Any], tag: str, unit: str = "USD") -> Dict[dt.d
     return {_d(e): float(f["val"]) for e, f in _latest_by_key(facts, key=lambda f: f["end"]).items()}
 
 
-def gross_profit(gaap: Dict[str, Any], today: dt.date) -> Optional[Flow]:
-    """Gross profit TTM: the GrossProfit line, else revenue minus cost of revenue for the same period."""
-    gp = ttm(gaap, GROSS_PROFIT_TAGS, today)
-    cost = ttm(gaap, COST_TAGS, today)
-    rev_flows = []
-    for tag in REVENUE_TAGS:
-        f = ttm(gaap, (tag,), today)
-        if f is not None:
-            rev_flows.append(f)
-    derived = None
-    if cost is not None:
-        same_period = [f for f in rev_flows if f.period_end == cost.period_end]
-        if same_period:
-            revenue = max(same_period, key=lambda f: f.value)   # total revenue, not a sub-line
-            derived = Flow(revenue.value - cost.value, cost.period_end, f"revenue-cost({revenue.method};{cost.method})")
-    if gp is not None and (derived is None or gp.period_end >= derived.period_end):
-        return gp
-    return derived
+def _leases_at(inst: Dict[str, Dict[dt.date, float]], d: dt.date) -> Optional[float]:
+    def v(tag: str) -> Optional[float]:
+        return inst.get(tag, {}).get(d)
+    if v("FinanceLeaseLiability") is not None:
+        return v("FinanceLeaseLiability")
+    if v("FinanceLeaseLiabilityNoncurrent") is not None or v("FinanceLeaseLiabilityCurrent") is not None:
+        return (v("FinanceLeaseLiabilityNoncurrent") or 0.0) + (v("FinanceLeaseLiabilityCurrent") or 0.0)
+    return None
+
+
+def _borrowings_at(inst: Dict[str, Dict[dt.date, float]], d: dt.date) -> Optional[float]:
+    """Borrowings plus finance leases on one balance-sheet date; None if no borrowing line is tagged."""
+    def v(tag: str) -> Optional[float]:
+        return inst.get(tag, {}).get(d)
+
+    leases = _leases_at(inst, d)
+    leases_inside = False
+    ltd = v("LongTermDebt")                      # total long-term debt, current maturities included
+    has_current_ltd = ltd is not None
+    if ltd is None:
+        nc, cur = v("LongTermDebtNoncurrent"), v("LongTermDebtCurrent")
+        if nc is None and cur is None:
+            nc = v("LongTermDebtAndCapitalLeaseObligations")
+            cur = v("LongTermDebtAndCapitalLeaseObligationsCurrent")
+            leases_inside = nc is not None or cur is not None
+        if nc is not None or cur is not None:
+            ltd = (nc or 0.0) + (cur or 0.0)
+            has_current_ltd = cur is not None
+    short = v("ShortTermBorrowings")
+    if short is None:
+        short = v("CommercialPaper")
+    if short is None and v("DebtCurrent") is not None:
+        if v("LongTermDebtCurrent") is not None:
+            short = max(0.0, v("DebtCurrent") - v("LongTermDebtCurrent"))
+        elif not has_current_ltd:
+            short = v("DebtCurrent")             # current maturities and short-term borrowings together
+    parts = [x for x in (ltd, short) if x is not None]
+    if parts:
+        return float(sum(parts)) + (0.0 if leases_inside else (leases or 0.0))
+    for tag in TOTAL_DEBT_TAGS:
+        if v(tag) is not None:
+            includes_leases = tag != "DebtLongtermAndShorttermCombinedAmount"
+            return float(v(tag)) + (0.0 if includes_leases else (leases or 0.0))
+    other = []
+    for totals, groups in OTHER_DEBT_FAMILIES:
+        total = next((v(t) for t in totals if v(t) is not None), None)
+        if total is None:
+            pieces = [next((v(t) for t in g if v(t) is not None), None) for g in groups]
+            pieces = [p for p in pieces if p is not None]
+            total = float(sum(pieces)) if pieces else None
+        if total is not None:
+            other.append(total)
+    if other:
+        return float(sum(other)) + (leases or 0.0)
+    return None
 
 
 def balance_sheet(gaap: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
-    """Assets, borrowings and equity at the latest balance-sheet date."""
+    """Assets and equity at the latest balance-sheet date, and debt / assets.
+
+    Debt is read at the latest date. If no borrowing line is tagged there (some companies tag debt only
+    at fiscal year-end, or only with segment detail in quarters), the most recent earlier balance sheet
+    within DEBT_LOOKBACK_DAYS is used, with its own assets. A company that tagged no borrowings for
+    longer than that counts as debt-free, but only if equity is at least 30% of assets; otherwise
+    debt stays unknown and the company is not scored.
+    """
     assets = _instants(gaap, "Assets")
     if not assets:
         return {"status": "no_assets"}
     D = max(assets)
     if (today - D).days > config.MAX_FILING_AGE_DAYS:
         return {"status": "stale", "date": D.isoformat()}
-    inst = {t: _instants(gaap, t) for t in EQUITY_TAGS + DEBT_TAGS + OTHER_DEBT_TAGS}
+    inst = {t: _instants(gaap, t) for t in EQUITY_TAGS + BORROWING_TAGS + LEASE_TAGS}
+    equity = next((inst[t][D] for t in EQUITY_TAGS if D in inst[t]), None)
+    equity_total = next((inst[t][D] for t in TOTAL_EQUITY_TAGS if D in inst[t]), None)
 
-    def v(tag: str) -> Optional[float]:
-        return inst.get(tag, {}).get(D)
-
-    equity = next((v(t) for t in EQUITY_TAGS if v(t) is not None), None)
-
-    ltd = v("LongTermDebt")
-    if ltd is None:
-        nc = v("LongTermDebtNoncurrent")
-        if nc is None:
-            nc = v("LongTermDebtAndCapitalLeaseObligations")
-        cur = v("LongTermDebtCurrent")
-        if cur is None:
-            cur = v("LongTermDebtAndCapitalLeaseObligationsCurrent")
-        if nc is not None or cur is not None:
-            ltd = (nc or 0.0) + (cur or 0.0)
-    short = v("ShortTermBorrowings")
-    if short is None:
-        short = v("CommercialPaper")
-    if short is None and v("DebtCurrent") is not None and v("LongTermDebtCurrent") is not None:
-        short = max(0.0, v("DebtCurrent") - v("LongTermDebtCurrent"))
-    leases = v("FinanceLeaseLiability")
-    if leases is None and (v("FinanceLeaseLiabilityNoncurrent") is not None
-                           or v("FinanceLeaseLiabilityCurrent") is not None):
-        leases = (v("FinanceLeaseLiabilityNoncurrent") or 0.0) + (v("FinanceLeaseLiabilityCurrent") or 0.0)
-    if v("LongTermDebtAndCapitalLeaseObligations") is not None and v("LongTermDebt") is None:
-        leases = None  # already inside the combined debt-and-lease line
-
-    borrowings = [x for x in (ltd, short) if x is not None]
-    if not borrowings:
-        other = [v(t) for t in OTHER_DEBT_TAGS if v(t) is not None]
-        if other:
-            borrowings = [float(sum(other))]
-    ever_tagged = any(inst.get(t) for t in DEBT_TAGS + OTHER_DEBT_TAGS)
-    if borrowings:
-        debt: Optional[float] = float(sum(borrowings)) + (leases or 0.0)
-    elif not ever_tagged:
-        debt = leases or 0.0          # never reported any borrowings: debt-free
-    else:
-        debt = None                   # reported debt before but not on this date: unknown
-    return {"status": "ok", "date": D.isoformat(), "assets": assets[D], "equity": equity, "debt": debt}
+    debt, debt_date, basis = _borrowings_at(inst, D), D, "latest balance sheet"
+    if debt is None:
+        window = sorted({d for t in BORROWING_TAGS for d in inst[t]
+                         if d < D and (D - d).days <= config.DEBT_LOOKBACK_DAYS}, reverse=True)
+        for d in window:
+            if d in assets and _borrowings_at(inst, d) is not None:
+                debt, debt_date, basis = _borrowings_at(inst, d), d, "earlier balance sheet"
+                break
+        mostly_equity = (equity_total is not None and assets[D] > 0
+                         and 1.0 - equity_total / assets[D] <= config.DEBT_FREE_MAX_NONEQUITY)
+        if debt is None and not window and mostly_equity:
+            debt, basis = (_leases_at(inst, D) or 0.0), "no borrowings reported"
+    base = assets[debt_date]
+    return {"status": "ok", "date": D.isoformat(), "assets": assets[D], "equity": equity, "debt": debt,
+            "debt_date": debt_date.isoformat() if debt is not None else None, "debt_basis": basis,
+            "da": debt / base if (debt is not None and base > 0) else None}
 
 
 def shares_outstanding(company_facts: Dict[str, Any], today: dt.date) -> Tuple[Optional[float], str]:
@@ -307,7 +343,7 @@ def shares_outstanding(company_facts: Dict[str, Any], today: dt.date) -> Tuple[O
             if total > 0:
                 return total, "cover"
     gaap = (company_facts.get("facts") or {}).get("us-gaap") or {}
-    for tag in DILUTED_SHARES_TAGS:
+    for tag in SHARE_COUNT_TAGS:
         facts = [f for f in _facts(gaap, tag, "shares") if f.get("start")]
         if not facts:
             continue
@@ -324,9 +360,9 @@ def shares_outstanding(company_facts: Dict[str, Any], today: dt.date) -> Tuple[O
 
 def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> Dict[str, Any]:
     """Everything the screen needs for one company. Missing items are None, with reasons."""
-    out: Dict[str, Any] = {"ni_ttm": None, "ocf_ttm": None, "gp_ttm": None, "assets": None,
-                           "debt": None, "equity": None, "shares": None, "period_end": None,
-                           "balance_date": None, "missing": [], "notes": {}}
+    out: Dict[str, Any] = {"ni_ttm": None, "ocf_ttm": None, "assets": None, "debt": None, "da": None,
+                           "equity": None, "shares": None, "period_end": None, "balance_date": None,
+                           "debt_date": None, "missing": [], "notes": {}}
     if not company_facts:
         out["missing"].append("no XBRL filings")
         return out
@@ -336,16 +372,16 @@ def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> 
         return out
     ni = ttm(gaap, NET_INCOME_TAGS, today)
     ocf = ttm(gaap, OCF_TAGS, today)
-    gp = gross_profit(gaap, today)
     bs = balance_sheet(gaap, today)
     shares, share_src = shares_outstanding(company_facts, today)
     out.update({
         "ni_ttm": ni.value if ni else None,
         "ocf_ttm": ocf.value if ocf else None,
-        "gp_ttm": gp.value if gp else None,
-        "period_end": max((f.period_end for f in (ni, ocf, gp) if f), default=None),
+        "period_end": max((f.period_end for f in (ni, ocf) if f), default=None),
         "assets": bs.get("assets"),
         "debt": bs.get("debt"),
+        "da": bs.get("da"),
+        "debt_date": bs.get("debt_date"),
         "equity": bs.get("equity"),
         "balance_date": bs.get("date"),
         "shares": shares,
@@ -353,17 +389,17 @@ def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> 
     })
     if out["period_end"] is not None:
         out["period_end"] = out["period_end"].isoformat()
-    for key, label in (("ni_ttm", "net income"), ("ocf_ttm", "operating cash flow"),
-                       ("gp_ttm", "gross profit"), ("assets", "total assets"), ("debt", "debt"),
-                       ("equity", "equity"), ("shares", "shares outstanding")):
+    for key, label in (("ni_ttm", "net income"), ("ocf_ttm", "operating cash flow"), ("assets", "total assets"),
+                       ("debt", "debt"), ("equity", "equity"), ("shares", "shares outstanding")):
         if out[key] is None:
             out["missing"].append(label)
     if bs.get("status") == "stale":
         out["missing"].append("balance sheet older than 200 days")
     # Diagnostics for the job log: what the filing does report when an item is missing.
-    if gp is None:
-        out["notes"]["gross profit"] = (f"revenue tags {_fresh_tags(gaap, today, ('Revenue', 'Sales'))}, "
-                                        f"cost tags {_fresh_tags(gaap, today, ('Cost',))}")
+    if ni is None:
+        out["notes"]["net income"] = f"tags {_fresh_tags(gaap, today, ('NetIncome', 'ProfitLoss'))}"
+    if ocf is None:
+        out["notes"]["operating cash flow"] = f"tags {_fresh_tags(gaap, today, ('OperatingActivities',))}"
     if bs.get("status") == "ok" and bs.get("debt") is None:
         out["notes"]["debt"] = f"balance sheet {bs.get('date')}, debt tags last seen {_debt_last_seen(gaap)}"
     return out
@@ -382,9 +418,9 @@ def _fresh_tags(gaap: Dict[str, Any], today: dt.date, words: Tuple[str, ...], li
 
 
 def _debt_last_seen(gaap: Dict[str, Any]) -> Dict[str, str]:
-    """Latest balance-sheet date of each borrowing tag the company has used (newest four)."""
-    seen = {t: max(v).isoformat() for t in DEBT_TAGS + OTHER_DEBT_TAGS if (v := _instants(gaap, t))}
-    return dict(sorted(seen.items(), key=lambda kv: kv[1], reverse=True)[:4])
+    """Latest balance-sheet date of each borrowing or lease tag the company has used (newest six)."""
+    seen = {t: max(v).isoformat() for t in BORROWING_TAGS + LEASE_TAGS if (v := _instants(gaap, t))}
+    return dict(sorted(seen.items(), key=lambda kv: kv[1], reverse=True)[:6])
 
 
 def recent_8k_items(submissions: Optional[Dict[str, Any]], since: dt.date) -> List[Dict[str, Any]]:
