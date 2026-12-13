@@ -326,7 +326,7 @@ def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> 
     """Everything the screen needs for one company. Missing items are None, with reasons."""
     out: Dict[str, Any] = {"ni_ttm": None, "ocf_ttm": None, "gp_ttm": None, "assets": None,
                            "debt": None, "equity": None, "shares": None, "period_end": None,
-                           "balance_date": None, "missing": []}
+                           "balance_date": None, "missing": [], "notes": {}}
     if not company_facts:
         out["missing"].append("no XBRL filings")
         return out
@@ -360,7 +360,31 @@ def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> 
             out["missing"].append(label)
     if bs.get("status") == "stale":
         out["missing"].append("balance sheet older than 200 days")
+    # Diagnostics for the job log: what the filing does report when an item is missing.
+    if gp is None:
+        out["notes"]["gross profit"] = (f"revenue tags {_fresh_tags(gaap, today, ('Revenue', 'Sales'))}, "
+                                        f"cost tags {_fresh_tags(gaap, today, ('Cost',))}")
+    if bs.get("status") == "ok" and bs.get("debt") is None:
+        out["notes"]["debt"] = f"balance sheet {bs.get('date')}, debt tags last seen {_debt_last_seen(gaap)}"
     return out
+
+
+def _fresh_tags(gaap: Dict[str, Any], today: dt.date, words: Tuple[str, ...], limit: int = 6) -> List[str]:
+    """US GAAP tags named with one of `words` that have a USD period ending within the freshness limit."""
+    found = []
+    for tag in gaap:
+        if not any(w in tag for w in words):
+            continue
+        ends = [_d(f["end"]) for f in _facts(gaap, tag, "USD") if f.get("start")]
+        if ends and (today - max(ends)).days <= config.MAX_FILING_AGE_DAYS:
+            found.append(tag)
+    return sorted(found)[:limit]
+
+
+def _debt_last_seen(gaap: Dict[str, Any]) -> Dict[str, str]:
+    """Latest balance-sheet date of each borrowing tag the company has used (newest four)."""
+    seen = {t: max(v).isoformat() for t in DEBT_TAGS + OTHER_DEBT_TAGS if (v := _instants(gaap, t))}
+    return dict(sorted(seen.items(), key=lambda kv: kv[1], reverse=True)[:4])
 
 
 def recent_8k_items(submissions: Optional[Dict[str, Any]], since: dt.date) -> List[Dict[str, Any]]:
