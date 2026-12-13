@@ -210,9 +210,72 @@
         `<td class="num">${c.held_days}</td><td class="num ${cls(c.return)}">${pct(c.return)}</td><td>${c.long_term ? "long-term" : "short-term"}</td><td>${esc(c.reason)}</td></tr>`).join("");
   }
 
+  function lineChart(el, points, series) {
+    const W = Math.max(300, Math.round(el.clientWidth - 20)), H = Math.max(200, Math.min(320, Math.round(W * 0.45)));
+    const L = 44, R = 10, T = 10, B = 26;
+    const vals = points.flatMap((p) => series.map(([k]) => p[k]).filter((v) => v != null));
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = (hi - lo) * 0.06 || 2; lo -= pad; hi += pad;
+    const x = (i) => L + (i * (W - L - R)) / (points.length - 1);
+    const y = (v) => T + ((hi - v) * (H - T - B)) / (hi - lo);
+    let grid = "";
+    for (let i = 0; i <= 4; i++) {
+      const v = lo + ((hi - lo) * i) / 4;
+      grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e3de"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#6b6b66">${v.toFixed(0)}</text>`;
+    }
+    const idx = [0, Math.floor((points.length - 1) / 2), points.length - 1];
+    const xl = idx.map((i) => `<text x="${x(i)}" y="${H - 6}" font-size="11" text-anchor="${i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}" fill="#6b6b66">${fmtDate(points[i].date)}</text>`).join("");
+    const lines = series.map(([k, , color, width]) => {
+      let d = "", pen = false;
+      points.forEach((p, i) => {
+        if (p[k] == null) { pen = false; return; }
+        d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`;
+        pen = true;
+      });
+      return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width || 1.6}"/>`;
+    }).join("");
+    const last = (k) => { for (let i = points.length - 1; i >= 0; i--) if (points[i][k] != null) return points[i][k]; return null; };
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth of 100">${grid}${xl}${lines}</svg>` +
+      `<div class="legend">${series.map(([k, label, color]) => `<span><i style="background:${color}"></i>${label} ${last(k) == null ? "" : num(last(k), 0)}</span>`).join("")}</div>`;
+  }
+
+  function renderBacktest(bt) {
+    if (!bt || !bt.curve || bt.curve.length < 2) return;
+    $("bt-section").hidden = false;
+    const m = bt.metrics || {};
+    const cov = bt.coverage || {};
+    $("bt-summary").innerHTML = `<p>The same rules (version ${esc(bt.rules_version)}) run on all ${bt.reviews_count} reviews from ` +
+      `${fmtDate(bt.first_review)} to ${fmtDate(bt.last_review)}, valued to ${fmtDate(bt.end)}. Each review used only SEC figures ` +
+      `filed before that date and the S&P 500 members on that date. Growth of 100:</p>`;
+    lineChart($("bt-chart"), bt.curve, [["model", "Model", "var(--accent)", 2.4], ["EW", "Equal-weight universe", "#3d6fb6"],
+      ["SPY", "SPY", "var(--spy)"], ["QUAL", "QUAL", "var(--qual)"]]);
+    const row = (label, s) => s && s.cagr != null ? `<tr><td>${label}</td><td class="num">${pct(s.cagr)}</td><td class="num">${pct(s.volatility, 1).replace("+", "")}</td>` +
+      `<td class="num">${pct(s.max_drawdown)}</td><td class="num">${num(s.sharpe, 2)}</td><td class="num">${pct(s.total_return, 0)}</td></tr>` : "";
+    $("bt-metrics").innerHTML = "<tr><th></th><th class='num'>Yearly return</th><th class='num'>Volatility</th><th class='num'>Worst fall</th><th class='num'>Sharpe</th><th class='num'>Total</th></tr>" +
+      row("Model", m.model) + row("Equal-weight universe", m.EW) + row("SPY", m.SPY) + row(`QUAL (from ${fmtDate(m.QUAL && m.QUAL.start)})`, m.QUAL);
+    const rel = (label, s) => s && s.alpha_annual != null ?
+      `${label}: alpha ${pct(s.alpha_annual)} a year (t = ${num(s.alpha_t, 1)}), beta ${num(s.beta, 2)}.` : "";
+    $("bt-relative").textContent = [rel("Against SPY", m.model), rel("Against the equal-weight universe", m.model_vs_EW),
+      rel("Against QUAL, since its launch", m.model_vs_QUAL)].filter(Boolean).join(" ") +
+      " A t-value below about 2 means the difference could easily be luck.";
+    const yr = (v) => (v == null ? "–" : pct(v));
+    $("bt-years").innerHTML = "<tr><th>Year</th><th class='num'>Model</th><th class='num'>Equal-weight</th><th class='num'>SPY</th><th class='num'>QUAL</th></tr>" +
+      (bt.years || []).map((r) => `<tr><td>${r.year}${r.partial ? " (part)" : ""}</td><td class="num ${cls(r.model)}">${yr(r.model)}</td>` +
+        `<td class="num">${yr(r.EW)}</td><td class="num">${yr(r.SPY)}</td><td class="num">${yr(r.QUAL)}</td></tr>`).join("");
+    const t = bt.trades || {};
+    $("bt-notes").textContent = `Coverage: on average ${num(cov.traced_avg, 0)} of ${num(cov.members_avg, 0)} index members could be traced to SEC filings and prices, ` +
+      `and ${num(cov.scored_avg, 0)} of ${num(cov.active_avg, 0)} eligible companies were scored. The membership history runs to ${fmtDate(bt.history_end)}; later reviews use today's list. ` +
+      `Companies that were later taken over or went bankrupt are mostly missing, ` +
+      `which flatters the model and the equal-weight universe more than SPY and QUAL; compare the model with the equal-weight universe first. ` +
+      `Turnover averaged ${pct(cov.turnover_per_review_avg, 0).replace("+", "")} of the portfolio per review; the median holding lasted ${num(t.median_holding_days, 0)} days ` +
+      `and ${pct(t.long_term_share, 0).replace("+", "")} of sales were long-term for Indian tax. Not included: trading costs, taxes, withholding on dividends, ` +
+      `and the bankruptcy sell between reviews. One 15-year path is a small sample; the rules were fixed before this test was run.`;
+  }
+
   async function main() {
     try {
-      const [state, review] = await Promise.all([getJSON("data/state.json"), getJSON("data/review-latest.json")]);
+      const [state, review, bt] = await Promise.all([getJSON("data/state.json"), getJSON("data/review-latest.json"),
+        getJSON("data/backtest.json")]);
       if (!state) throw new Error("No data yet.");
       renderStatus(state);
       renderCards(state);
@@ -221,6 +284,7 @@
       renderChart(state);
       renderReview(state, review);
       renderClosed(state);
+      renderBacktest(bt);
       $("meta").textContent = "Rules " + state.rules_version + ". Prices as of " + fmtDate(state.price_date) + ".";
     } catch (e) {
       const el = $("status");
