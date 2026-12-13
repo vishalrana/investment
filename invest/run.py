@@ -18,6 +18,7 @@ import logging
 import math
 import os
 import sys
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List
@@ -98,6 +99,23 @@ def fetch_metrics(client: sec.SecClient, ciks: List[int], today: dt.date):
     return metrics, failed
 
 
+def log_coverage(table: pd.DataFrame, metrics: Dict[int, Dict]) -> None:
+    """Why companies could not be scored, so gaps can be diagnosed from the job log."""
+    active = table[~table["excluded"]]
+    gaps = active[~active["scored"]]
+    if gaps.empty:
+        return
+    reasons = Counter(r for m in gaps["missing"] for r in (m.split(", ") if m else ["(no reason recorded)"]))
+    logger.info("Scored %d of %d companies. Missing items: %s", len(active) - len(gaps), len(active),
+                dict(reasons.most_common()))
+    logger.info("Not scored, by sector: %s", gaps["sector"].value_counts().to_dict())
+    for r in gaps.itertuples(index=False):
+        notes = (metrics.get(int(r.cik)) or {}).get("notes") or {}
+        extra = "; ".join(f"{k}: {v}" for k, v in notes.items())
+        logger.info("  not scored %s (%s): %s%s", r.ticker, r.sector, r.missing or "(no reason recorded)",
+                    f" [{extra}]" if extra else "")
+
+
 def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Dict[str, Any]:
     uni = universe.load_sp500()
     active = uni[~uni["sector"].isin(config.EXCLUDED_SECTORS)]
@@ -122,6 +140,7 @@ def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> 
 
     closes = {t: px.last_close(t) for t in uni["ticker"]}
     table = screen.score(screen.build_table(uni, metrics, closes))
+    log_coverage(table, metrics)
     scored_share = table["scored"].sum() / max(1, (~table["excluded"]).sum())
     if scored_share < config.MIN_SCORED_SHARE:
         raise ReviewAborted(f"Only {scored_share:.0%} of the universe could be scored.")
