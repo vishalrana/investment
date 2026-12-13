@@ -1,0 +1,20 @@
+{
+ "rules_version": "1.0 (frozen 2026-12-13)",
+ "created": "2026-12-13",
+ "inception_date": null,
+ "next_review_due": "2026-12-13",
+ "last_review": null,
+ "last_run": null,
+ "price_date": null,
+ "cash": 100.0,
+ "positions": [],
+ "benchmarks": {},
+ "history": [],
+ "closed": [],
+ "actions": [],
+ "alerts": [],
+ "status": {
+  "ok": true,
+  "message": "Waiting for the first review."
+ }
+}
