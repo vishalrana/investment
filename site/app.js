@@ -14,12 +14,32 @@
   const daysUntil = (iso) => Math.round((new Date(iso.slice(0, 10) + "T00:00:00Z") - Date.now()) / 86400000);
   const topPct = (p) => (p == null ? "–" : "top " + Math.max(1, Math.round(100 - p)) + "%");
 
-  // The weekly job commits site/data/ to GitHub. Read it from there first, so updates show
-  // without a new Vercel deploy; fall back to the copy bundled with this deploy.
-  const SOURCES = ["https://raw.githubusercontent.com/vishalrana/investment/main/site/", ""];
+  // The weekly job commits site/data/ to GitHub. Read it from the latest commit there, so updates
+  // show without a new Vercel deploy and every file comes from the same commit. Fall back to the
+  // branch (GitHub caches it for a few minutes), then to the copy bundled with this deploy.
+  const REPO = "vishalrana/investment";
+  let sourcesPromise = null;
+
+  function dataSources() {
+    if (!sourcesPromise) {
+      sourcesPromise = (async () => {
+        const list = [`https://raw.githubusercontent.com/${REPO}/main/site/`, ""];
+        try {
+          const r = await fetch(`https://api.github.com/repos/${REPO}/commits/main`,
+            { headers: { Accept: "application/vnd.github.sha" }, cache: "no-store" });
+          const sha = r.ok ? (await r.text()).trim() : "";
+          if (/^[0-9a-f]{40}$/.test(sha)) list.unshift(`https://raw.githubusercontent.com/${REPO}/${sha}/site/`);
+        } catch (e) {
+          // GitHub API unreachable or rate-limited: use the branch
+        }
+        return list;
+      })();
+    }
+    return sourcesPromise;
+  }
 
   async function getJSON(path) {
-    for (const base of SOURCES) {
+    for (const base of await dataSources()) {
       try {
         const r = await fetch(base + path + "?v=" + Date.now(), { cache: "no-store" });
         if (r.ok) return await r.json();
