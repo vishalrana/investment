@@ -1,0 +1,8619 @@
+{
+ "generated": "2026-12-13",
+ "rules_version": "1.1 (2026-12-13)",
+ "first_review": "2012-03-15",
+ "last_review": "2026-09-15",
+ "end": "2026-12-11",
+ "reviews_count": 30,
+ "history_source": "fja05680/sp500 (S&P 500 Historical Components & Changes)",
+ "history_end": "2026-08-18",
+ "metrics": {
+  "model": {
+   "start": "2012-03-16",
+   "end": "2026-12-11",
+   "total_return": 3.6283381561392556,
+   "cagr": 0.10955990432942486,
+   "volatility": 0.16822145113387307,
+   "sharpe": 0.5993268315347753,
+   "max_drawdown": -0.3213688005387869,
+   "vs": "SPY",
+   "beta": 0.9507741077443104,
+   "alpha_annual": -0.014948672812060625,
+   "alpha_t": -0.7622101530275226,
+   "tracking_error": 0.07535088174157058,
+   "information_ratio": -0.27794030540066383
+  },
+  "EW": {
+   "start": "2012-03-16",
+   "end": "2026-12-11",
+   "total_return": 4.980752815210633,
+   "cagr": 0.12902829339090083,
+   "volatility": 0.16613931570882723,
+   "sharpe": 0.7090092399255373,
+   "max_drawdown": -0.3581200570093088,
+   "vs": "SPY",
+   "beta": 0.994260924032282,
+   "alpha_annual": -0.003244858898440298,
+   "alpha_t": -0.2339785212864035,
+   "tracking_error": 0.05300364211482217,
+   "information_ratio": -0.07440473969965697
+  },
+  "SPY": {
+   "start": "2012-03-16",
+   "end": "2026-12-11",
+   "total_return": 5.458221363411675,
+   "cagr": 0.13492767477212775,
+   "volatility": 0.15842236392878628,
+   "sharpe": 0.768665175628233,
+   "max_drawdown": -0.31828964360765755
+  },
+  "QUAL": {
+   "start": "2013-07-19",
+   "end": "2026-12-11",
+   "total_return": 4.105046631314065,
+   "cagr": 0.12940674513538175,
+   "volatility": 0.16349768454193508,
+   "sharpe": 0.7100173245907928,
+   "max_drawdown": -0.31371420435669883,
+   "vs": "SPY",
+   "beta": 0.9917250032440911,
+   "alpha_annual": -0.0003267859611501365,
+   "alpha_t": -0.03900419072930082,
+   "tracking_error": 0.03057100101271813,
+   "information_ratio": -0.04246028189005118
+  },
+  "model_vs_QUAL": {
+   "start": "2013-07-19",
+   "end": "2026-12-11",
+   "total_return": 3.124347801361975,
+   "cagr": 0.11156459664361518,
+   "volatility": 0.1711953444574077,
+   "sharpe": 0.5928161973413659,
+   "max_drawdown": -0.3213688005387869,
+   "vs": "QUAL",
+   "beta": 0.9257266389782598,
+   "alpha_annual": -0.00595443413820959,
+   "alpha_t": -0.2711439175906032,
+   "tracking_error": 0.08098515419944285,
+   "information_ratio": -0.17998071424195017
+  },
+  "model_vs_EW": {
+   "start": "2012-03-16",
+   "end": "2026-12-11",
+   "total_return": 3.6283381561392556,
+   "cagr": 0.10955990432942486,
+   "volatility": 0.16822145113387307,
+   "sharpe": 0.5993268315347753,
+   "max_drawdown": -0.3213688005387869,
+   "vs": "EW",
+   "beta": 0.9423769235506443,
+   "alpha_annual": -0.010209651470166416,
+   "alpha_t": -0.6353832290705739,
+   "tracking_error": 0.06219729686163378,
+   "information_ratio": -0.273312921083879
+  }
+ },
+ "years": [
+  {
+   "year": 2012,
+   "partial": true,
+   "model": -0.03961899999999996,
+   "EW": 0.029841999999999924,
+   "SPY": 0.0171619999999999,
+   "QUAL": null
+  },
+  {
+   "year": 2013,
+   "partial": false,
+   "model": 0.26247291439543274,
+   "EW": 0.3750099529830788,
+   "SPY": 0.3394464205308496,
+   "QUAL": null
+  },
+  {
+   "year": 2014,
+   "partial": false,
+   "model": 0.20566454012726232,
+   "EW": 0.17304629873527855,
+   "SPY": 0.1559040658116282,
+   "QUAL": 0.13136738634368972
+  },
+  {
+   "year": 2015,
+   "partial": false,
+   "model": -0.0978024564000618,
+   "EW": -0.025671790228549485,
+   "SPY": 0.007120709810438441,
+   "QUAL": 0.05110345707360642
+  },
+  {
+   "year": 2016,
+   "partial": false,
+   "model": 0.12573350166243946,
+   "EW": 0.13806002195940414,
+   "SPY": 0.11012277616756516,
+   "QUAL": 0.07671521708610873
+  },
+  {
+   "year": 2017,
+   "partial": false,
+   "model": 0.21537542400051723,
+   "EW": 0.21163287787552187,
+   "SPY": 0.2170540654437565,
+   "QUAL": 0.2226429004456929
+  },
+  {
+   "year": 2018,
+   "partial": false,
+   "model": -0.03601194616136194,
+   "EW": -0.06598060838307895,
+   "SPY": -0.0539757308941341,
+   "QUAL": -0.0667555032414221
+  },
+  {
+   "year": 2019,
+   "partial": false,
+   "model": 0.2581008457855596,
+   "EW": 0.3051551545308613,
+   "SPY": 0.32784520711810483,
+   "QUAL": 0.35687960425561904
+  },
+  {
+   "year": 2020,
+   "partial": false,
+   "model": 0.08130959545348415,
+   "EW": 0.14192643672245886,
+   "SPY": 0.16425375792998165,
+   "QUAL": 0.1493309290882825
+  },
+  {
+   "year": 2021,
+   "partial": false,
+   "model": 0.31982611113623194,
+   "EW": 0.3100387300957823,
+   "SPY": 0.3043118252602277,
+   "QUAL": 0.28876364483037276
+  },
+  {
+   "year": 2022,
+   "partial": false,
+   "model": -0.12767277715234215,
+   "EW": -0.10388610947507781,
+   "SPY": -0.181753531024208,
+   "QUAL": -0.2049863703750936
+  },
+  {
+   "year": 2023,
+   "partial": false,
+   "model": 0.18499207536005913,
+   "EW": 0.1567153559069121,
+   "SPY": 0.2617577080683653,
+   "QUAL": 0.3087975216554377
+  },
+  {
+   "year": 2024,
+   "partial": false,
+   "model": 0.08448433888023499,
+   "EW": 0.1266404633441498,
+   "SPY": 0.2678933542862587,
+   "QUAL": 0.23961345551881208
+  },
+  {
+   "year": 2025,
+   "partial": false,
+   "model": 0.12728128028461438,
+   "EW": 0.11681648750165174,
+   "SPY": 0.17378942190672397,
+   "QUAL": 0.12476031201613114
+  },
+  {
+   "year": 2026,
+   "partial": true,
+   "model": 0.17605416653681427,
+   "EW": 0.12726093031036956,
+   "SPY": 0.029680531783624398,
+   "QUAL": 0.05217776845006128
+  }
+ ],
+ "coverage": {
+  "members_avg": 502.56666666666666,
+  "traced_avg": 436.3333333333333,
+  "scored_avg": 326.5,
+  "active_avg": 345.5,
+  "turnover_per_review_avg": 0.2530448275862069
+ },
+ "trades": {
+  "closed": 201,
+  "median_holding_days": 365.0,
+  "long_term_share": 0.20398009950248755
+ },
+ "reviews": [
+  {
+   "date": "2012-03-15",
+   "members": 497,
+   "traced": 369,
+   "priced": 349,
+   "active": 294,
+   "scored": 260,
+   "passed": 84,
+   "buys": 25,
+   "sells": 0,
+   "tax_holds": 0,
+   "holdings": [
+    "CLF",
+    "VZ",
+    "FDX",
+    "AEE",
+    "FCX",
+    "WDC",
+    "GME",
+    "CF",
+    "MOS",
+    "CAG",
+    "INTC",
+    "PNW",
+    "LDOS",
+    "CVX",
+    "MUR",
+    "NEM",
+    "KLAC",
+    "KR",
+    "PEG",
+    "DTE",
+    "HP",
+    "ZBH",
+    "OXY",
+    "PH",
+    "NSC"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.0
+  },
+  {
+   "date": "2012-09-15",
+   "members": 497,
+   "traced": 374,
+   "priced": 355,
+   "active": 300,
+   "scored": 261,
+   "passed": 83,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "VZ",
+    "FDX",
+    "AEE",
+    "FCX",
+    "WDC",
+    "GME",
+    "CF",
+    "MOS",
+    "INTC",
+    "PNW",
+    "CVX",
+    "MUR",
+    "NEM",
+    "KLAC",
+    "PEG",
+    "HP",
+    "ZBH",
+    "OXY",
+    "PH",
+    "HUM",
+    "NOC",
+    "EXC",
+    "ETR",
+    "DVN",
+    "UNH"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.2272
+  },
+  {
+   "date": "2013-03-15",
+   "members": 497,
+   "traced": 380,
+   "priced": 361,
+   "active": 306,
+   "scored": 270,
+   "passed": 83,
+   "buys": 9,
+   "sells": 9,
+   "tax_holds": 0,
+   "holdings": [
+    "VZ",
+    "FDX",
+    "WDC",
+    "CF",
+    "MOS",
+    "INTC",
+    "PNW",
+    "CVX",
+    "MUR",
+    "KLAC",
+    "PEG",
+    "HP",
+    "ZBH",
+    "OXY",
+    "PH",
+    "EXC",
+    "PCG",
+    "LUV",
+    "T",
+    "ANF",
+    "ABT",
+    "AAPL",
+    "TER",
+    "WMT",
+    "DTE"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.3299
+  },
+  {
+   "date": "2013-09-15",
+   "members": 497,
+   "traced": 383,
+   "priced": 365,
+   "active": 309,
+   "scored": 265,
+   "passed": 81,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "VZ",
+    "FDX",
+    "WDC",
+    "CF",
+    "INTC",
+    "PNW",
+    "CVX",
+    "MUR",
+    "KLAC",
+    "PEG",
+    "HP",
+    "OXY",
+    "PCG",
+    "LUV",
+    "T",
+    "ANF",
+    "ABT",
+    "AAPL",
+    "DTE",
+    "TGT",
+    "MPC",
+    "URBN",
+    "AVY",
+    "NVDA",
+    "CTAS"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.2255
+  },
+  {
+   "date": "2014-03-15",
+   "members": 497,
+   "traced": 385,
+   "priced": 369,
+   "active": 311,
+   "scored": 275,
+   "passed": 85,
+   "buys": 9,
+   "sells": 9,
+   "tax_holds": 0,
+   "holdings": [
+    "FDX",
+    "WDC",
+    "INTC",
+    "PNW",
+    "CVX",
+    "MUR",
+    "PEG",
+    "HP",
+    "OXY",
+    "LUV",
+    "T",
+    "AAPL",
+    "DTE",
+    "TGT",
+    "URBN",
+    "CTAS",
+    "GME",
+    "EXC",
+    "TPR",
+    "HRL",
+    "LYB",
+    "CTSH",
+    "COP",
+    "ISRG",
+    "LLY"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.343
+  },
+  {
+   "date": "2014-09-15",
+   "members": 499,
+   "traced": 388,
+   "priced": 373,
+   "active": 312,
+   "scored": 279,
+   "passed": 86,
+   "buys": 3,
+   "sells": 3,
+   "tax_holds": 0,
+   "holdings": [
+    "FDX",
+    "WDC",
+    "INTC",
+    "PNW",
+    "CVX",
+    "MUR",
+    "PEG",
+    "HP",
+    "OXY",
+    "LUV",
+    "T",
+    "AAPL",
+    "DTE",
+    "URBN",
+    "CTAS",
+    "GME",
+    "TPR",
+    "LYB",
+    "CTSH",
+    "COP",
+    "ISRG",
+    "LLY",
+    "ETR",
+    "FCX",
+    "PFE"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.1032
+  },
+  {
+   "date": "2015-03-15",
+   "members": 499,
+   "traced": 391,
+   "priced": 376,
+   "active": 315,
+   "scored": 287,
+   "passed": 89,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "FDX",
+    "WDC",
+    "INTC",
+    "PNW",
+    "MUR",
+    "PEG",
+    "HP",
+    "OXY",
+    "LUV",
+    "T",
+    "AAPL",
+    "URBN",
+    "CTAS",
+    "TPR",
+    "LYB",
+    "COP",
+    "ISRG",
+    "LLY",
+    "ETR",
+    "MU",
+    "MOS",
+    "META",
+    "XRAY",
+    "FOSL",
+    "JNJ"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.1976
+  },
+  {
+   "date": "2015-09-15",
+   "members": 500,
+   "traced": 399,
+   "priced": 385,
+   "active": 319,
+   "scored": 291,
+   "passed": 89,
+   "buys": 5,
+   "sells": 5,
+   "tax_holds": 1,
+   "holdings": [
+    "FDX",
+    "INTC",
+    "MUR",
+    "PEG",
+    "HP",
+    "LUV",
+    "AAPL",
+    "URBN",
+    "CTAS",
+    "TPR",
+    "LYB",
+    "ISRG",
+    "LLY",
+    "ETR",
+    "MU",
+    "MOS",
+    "META",
+    "XRAY",
+    "FOSL",
+    "JNJ",
+    "NUE",
+    "GME",
+    "DHR",
+    "EIX",
+    "DOV"
+   ],
+   "cash_share": -0.0,
+   "turnover": 0.197
+  },
+  {
+   "date": "2016-03-15",
+   "members": 505,
+   "traced": 407,
+   "priced": 393,
+   "active": 322,
+   "scored": 297,
+   "passed": 90,
+   "buys": 8,
+   "sells": 7,
+   "tax_holds": 0,
+   "holdings": [
+    "FDX",
+    "INTC",
+    "PEG",
+    "HP",
+    "LUV",
+    "AAPL",
+    "URBN",
+    "TPR",
+    "LYB",
+    "ISRG",
+    "MU",
+    "MOS",
+    "META",
+    "XRAY",
+    "JNJ",
+    "NUE",
+    "EIX",
+    "RIG",
+    "AEE",
+    "EXC",
+    "CMI",
+    "UHS",
+    "CPRI",
+    "HRL",
+    "TGT"
+   ],
+   "cash_share": -0.0,
+   "turnover": 0.2377
+  },
+  {
+   "date": "2016-09-15",
+   "members": 506,
+   "traced": 414,
+   "priced": 404,
+   "active": 326,
+   "scored": 301,
+   "passed": 86,
+   "buys": 8,
+   "sells": 8,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "PEG",
+    "LUV",
+    "AAPL",
+    "URBN",
+    "ISRG",
+    "META",
+    "JNJ",
+    "NUE",
+    "EIX",
+    "RIG",
+    "AEE",
+    "EXC",
+    "CMI",
+    "UHS",
+    "CPRI",
+    "HRL",
+    "VLO",
+    "ALK",
+    "DAL",
+    "WMT",
+    "AKAM",
+    "LUMN",
+    "NEM",
+    "CHD"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.2552
+  },
+  {
+   "date": "2017-03-15",
+   "members": 505,
+   "traced": 418,
+   "priced": 410,
+   "active": 327,
+   "scored": 308,
+   "passed": 90,
+   "buys": 5,
+   "sells": 5,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "PEG",
+    "LUV",
+    "AAPL",
+    "URBN",
+    "ISRG",
+    "META",
+    "JNJ",
+    "NUE",
+    "AEE",
+    "EXC",
+    "CMI",
+    "UHS",
+    "CPRI",
+    "VLO",
+    "ALK",
+    "DAL",
+    "WMT",
+    "AKAM",
+    "CHD",
+    "CMCSA",
+    "KSS",
+    "ED",
+    "UAL",
+    "CVS"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.1563
+  },
+  {
+   "date": "2017-09-15",
+   "members": 505,
+   "traced": 426,
+   "priced": 420,
+   "active": 330,
+   "scored": 310,
+   "passed": 90,
+   "buys": 7,
+   "sells": 7,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "PEG",
+    "LUV",
+    "AAPL",
+    "ISRG",
+    "META",
+    "JNJ",
+    "AEE",
+    "CMI",
+    "CPRI",
+    "VLO",
+    "ALK",
+    "WMT",
+    "AKAM",
+    "CHD",
+    "CMCSA",
+    "ED",
+    "CVS",
+    "TGT",
+    "PCG",
+    "MU",
+    "FLR",
+    "HUM",
+    "CNC",
+    "SWKS"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.2161
+  },
+  {
+   "date": "2018-03-15",
+   "members": 506,
+   "traced": 430,
+   "priced": 424,
+   "active": 334,
+   "scored": 317,
+   "passed": 89,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "PEG",
+    "LUV",
+    "ISRG",
+    "META",
+    "JNJ",
+    "AEE",
+    "CMI",
+    "CPRI",
+    "VLO",
+    "ALK",
+    "WMT",
+    "AKAM",
+    "ED",
+    "TGT",
+    "PCG",
+    "MU",
+    "HUM",
+    "SWKS",
+    "SIG",
+    "CF",
+    "EIX",
+    "T",
+    "SNA",
+    "PCAR"
+   ],
+   "cash_share": -0.0,
+   "turnover": 0.2092
+  },
+  {
+   "date": "2018-09-15",
+   "members": 505,
+   "traced": 432,
+   "priced": 427,
+   "active": 335,
+   "scored": 316,
+   "passed": 88,
+   "buys": 12,
+   "sells": 12,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "PEG",
+    "LUV",
+    "META",
+    "JNJ",
+    "AEE",
+    "CPRI",
+    "WMT",
+    "TGT",
+    "PCG",
+    "MU",
+    "SWKS",
+    "SNA",
+    "FCX",
+    "EXC",
+    "NEM",
+    "DAL",
+    "LRCX",
+    "PNR",
+    "NKTR",
+    "KSS",
+    "UAL",
+    "VZ",
+    "BIIB",
+    "GAP"
+   ],
+   "cash_share": 0.0099,
+   "turnover": 0.4899
+  },
+  {
+   "date": "2019-03-15",
+   "members": 505,
+   "traced": 440,
+   "priced": 436,
+   "active": 342,
+   "scored": 326,
+   "passed": 96,
+   "buys": 8,
+   "sells": 8,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "LUV",
+    "META",
+    "AEE",
+    "CPRI",
+    "WMT",
+    "TGT",
+    "MU",
+    "SWKS",
+    "SNA",
+    "EXC",
+    "LRCX",
+    "NKTR",
+    "UAL",
+    "VZ",
+    "BIIB",
+    "GAP",
+    "NUE",
+    "CNP",
+    "LYB",
+    "AKAM",
+    "JBHT",
+    "ATO",
+    "PNW",
+    "MNST"
+   ],
+   "cash_share": -0.0,
+   "turnover": 0.2976
+  },
+  {
+   "date": "2019-09-15",
+   "members": 505,
+   "traced": 443,
+   "priced": 440,
+   "active": 345,
+   "scored": 331,
+   "passed": 89,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "LUV",
+    "META",
+    "AEE",
+    "TGT",
+    "MU",
+    "SWKS",
+    "EXC",
+    "LRCX",
+    "UAL",
+    "VZ",
+    "BIIB",
+    "NUE",
+    "LYB",
+    "AKAM",
+    "JBHT",
+    "ATO",
+    "PNW",
+    "MNST",
+    "FOX",
+    "EVRG",
+    "REGN",
+    "PKG",
+    "CMI",
+    "HRL"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.1652
+  },
+  {
+   "date": "2020-03-15",
+   "members": 505,
+   "traced": 449,
+   "priced": 447,
+   "active": 353,
+   "scored": 342,
+   "passed": 92,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "LUV",
+    "META",
+    "AEE",
+    "TGT",
+    "MU",
+    "SWKS",
+    "UAL",
+    "VZ",
+    "BIIB",
+    "NUE",
+    "JBHT",
+    "ATO",
+    "MNST",
+    "FOX",
+    "EVRG",
+    "REGN",
+    "PKG",
+    "CMI",
+    "PEG",
+    "FANG",
+    "EOG",
+    "ALK",
+    "UHS",
+    "HUM"
+   ],
+   "cash_share": 0.0145,
+   "turnover": 0.2545
+  },
+  {
+   "date": "2020-09-15",
+   "members": 505,
+   "traced": 452,
+   "priced": 450,
+   "active": 357,
+   "scored": 344,
+   "passed": 92,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "META",
+    "AEE",
+    "TGT",
+    "MU",
+    "SWKS",
+    "VZ",
+    "BIIB",
+    "NUE",
+    "JBHT",
+    "ATO",
+    "FOX",
+    "EVRG",
+    "REGN",
+    "PKG",
+    "PEG",
+    "EOG",
+    "UHS",
+    "HUM",
+    "PWR",
+    "MHK",
+    "CF",
+    "PHM",
+    "ELV",
+    "BBY"
+   ],
+   "cash_share": 0.0073,
+   "turnover": 0.2351
+  },
+  {
+   "date": "2021-03-15",
+   "members": 505,
+   "traced": 456,
+   "priced": 454,
+   "active": 362,
+   "scored": 351,
+   "passed": 98,
+   "buys": 4,
+   "sells": 4,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "META",
+    "TGT",
+    "SWKS",
+    "VZ",
+    "BIIB",
+    "NUE",
+    "JBHT",
+    "ATO",
+    "FOX",
+    "EVRG",
+    "PKG",
+    "PEG",
+    "UHS",
+    "HUM",
+    "PWR",
+    "MHK",
+    "CF",
+    "PHM",
+    "ELV",
+    "BBY",
+    "NEM",
+    "LEN",
+    "DGX",
+    "SNA"
+   ],
+   "cash_share": 0.0219,
+   "turnover": 0.1761
+  },
+  {
+   "date": "2021-09-15",
+   "members": 505,
+   "traced": 460,
+   "priced": 457,
+   "active": 368,
+   "scored": 359,
+   "passed": 92,
+   "buys": 13,
+   "sells": 13,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "META",
+    "TGT",
+    "SWKS",
+    "VZ",
+    "NUE",
+    "JBHT",
+    "FOX",
+    "PKG",
+    "NEM",
+    "DGX",
+    "SNA",
+    "RMD",
+    "LH",
+    "MU",
+    "DUK",
+    "AOS",
+    "TPR",
+    "VRTX",
+    "EOG",
+    "RVTY",
+    "ROST",
+    "CMI",
+    "TXN",
+    "ACN"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.4771
+  },
+  {
+   "date": "2022-03-15",
+   "members": 505,
+   "traced": 464,
+   "priced": 461,
+   "active": 370,
+   "scored": 359,
+   "passed": 90,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "INTC",
+    "META",
+    "TGT",
+    "SWKS",
+    "VZ",
+    "JBHT",
+    "PKG",
+    "DGX",
+    "SNA",
+    "LH",
+    "MU",
+    "DUK",
+    "AOS",
+    "TPR",
+    "VRTX",
+    "EOG",
+    "ROST",
+    "TXN",
+    "ACN",
+    "LYB",
+    "MRNA",
+    "BIIB",
+    "FANG",
+    "DOW",
+    "NI"
+   ],
+   "cash_share": -0.0,
+   "turnover": 0.2369
+  },
+  {
+   "date": "2022-09-15",
+   "members": 503,
+   "traced": 466,
+   "priced": 463,
+   "active": 370,
+   "scored": 358,
+   "passed": 84,
+   "buys": 10,
+   "sells": 10,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "VZ",
+    "JBHT",
+    "PKG",
+    "DGX",
+    "MU",
+    "VRTX",
+    "EOG",
+    "TXN",
+    "ACN",
+    "LYB",
+    "FANG",
+    "DOW",
+    "NI",
+    "NUE",
+    "PVH",
+    "EVRG",
+    "TER",
+    "REGN",
+    "FDX",
+    "PFE",
+    "CE",
+    "COP",
+    "AEP"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.392
+  },
+  {
+   "date": "2023-03-15",
+   "members": 503,
+   "traced": 474,
+   "priced": 471,
+   "active": 376,
+   "scored": 365,
+   "passed": 97,
+   "buys": 7,
+   "sells": 7,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "JBHT",
+    "PKG",
+    "DGX",
+    "MU",
+    "VRTX",
+    "EOG",
+    "ACN",
+    "LYB",
+    "FANG",
+    "DOW",
+    "NI",
+    "NUE",
+    "EVRG",
+    "REGN",
+    "COP",
+    "AEP",
+    "MOS",
+    "PNW",
+    "ED",
+    "NVR",
+    "LUV",
+    "OXY",
+    "AKAM"
+   ],
+   "cash_share": -0.0,
+   "turnover": 0.2698
+  },
+  {
+   "date": "2023-09-15",
+   "members": 503,
+   "traced": 475,
+   "priced": 472,
+   "active": 377,
+   "scored": 366,
+   "passed": 101,
+   "buys": 7,
+   "sells": 7,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "JBHT",
+    "PKG",
+    "VRTX",
+    "EOG",
+    "ACN",
+    "LYB",
+    "FANG",
+    "DOW",
+    "NUE",
+    "EVRG",
+    "REGN",
+    "COP",
+    "MOS",
+    "ED",
+    "NVR",
+    "OXY",
+    "VZ",
+    "EQT",
+    "ATO",
+    "HUM",
+    "D",
+    "CPRT",
+    "CNP"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.2545
+  },
+  {
+   "date": "2024-03-15",
+   "members": 503,
+   "traced": 477,
+   "priced": 475,
+   "active": 379,
+   "scored": 371,
+   "passed": 96,
+   "buys": 9,
+   "sells": 9,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "JBHT",
+    "EOG",
+    "ACN",
+    "LYB",
+    "FANG",
+    "NUE",
+    "EVRG",
+    "REGN",
+    "COP",
+    "OXY",
+    "VZ",
+    "ATO",
+    "CPRT",
+    "CNP",
+    "T",
+    "STLD",
+    "CNC",
+    "DVN",
+    "SNA",
+    "XEL",
+    "ETR",
+    "BG",
+    "RHI"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.3218
+  },
+  {
+   "date": "2024-09-15",
+   "members": 503,
+   "traced": 480,
+   "priced": 478,
+   "active": 382,
+   "scored": 372,
+   "passed": 98,
+   "buys": 8,
+   "sells": 8,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "JBHT",
+    "EOG",
+    "ACN",
+    "LYB",
+    "FANG",
+    "NUE",
+    "COP",
+    "OXY",
+    "ATO",
+    "CPRT",
+    "CNP",
+    "STLD",
+    "DVN",
+    "SNA",
+    "XEL",
+    "LULU",
+    "UHS",
+    "CTAS",
+    "QCOM",
+    "AKAM",
+    "ULTA",
+    "CF",
+    "TEL"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.3191
+  },
+  {
+   "date": "2025-03-15",
+   "members": 503,
+   "traced": 483,
+   "priced": 481,
+   "active": 383,
+   "scored": 376,
+   "passed": 101,
+   "buys": 5,
+   "sells": 5,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "JBHT",
+    "EOG",
+    "ACN",
+    "NUE",
+    "COP",
+    "ATO",
+    "CPRT",
+    "STLD",
+    "DVN",
+    "SNA",
+    "XEL",
+    "LULU",
+    "UHS",
+    "CTAS",
+    "QCOM",
+    "ULTA",
+    "CF",
+    "TEL",
+    "APA",
+    "T",
+    "UAL",
+    "DECK",
+    "BLDR"
+   ],
+   "cash_share": -0.0,
+   "turnover": 0.1794
+  },
+  {
+   "date": "2025-09-15",
+   "members": 503,
+   "traced": 487,
+   "priced": 485,
+   "active": 384,
+   "scored": 376,
+   "passed": 109,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "JBHT",
+    "EOG",
+    "ACN",
+    "COP",
+    "ATO",
+    "CPRT",
+    "STLD",
+    "DVN",
+    "SNA",
+    "LULU",
+    "UHS",
+    "CTAS",
+    "QCOM",
+    "ULTA",
+    "CF",
+    "APA",
+    "UAL",
+    "PCG",
+    "EIX",
+    "OXY",
+    "ED",
+    "MU",
+    "FOX"
+   ],
+   "cash_share": 0.0067,
+   "turnover": 0.2467
+  },
+  {
+   "date": "2026-03-15",
+   "members": 503,
+   "traced": 491,
+   "priced": 489,
+   "active": 386,
+   "scored": 379,
+   "passed": 104,
+   "buys": 4,
+   "sells": 4,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "SWKS",
+    "JBHT",
+    "EOG",
+    "ACN",
+    "COP",
+    "ATO",
+    "CPRT",
+    "DVN",
+    "SNA",
+    "LULU",
+    "UHS",
+    "CTAS",
+    "QCOM",
+    "ULTA",
+    "CF",
+    "APA",
+    "OXY",
+    "ED",
+    "MU",
+    "FOX",
+    "ES",
+    "AOS",
+    "ADBE",
+    "AEE"
+   ],
+   "cash_share": 0.0026,
+   "turnover": 0.1568
+  },
+  {
+   "date": "2026-09-15",
+   "members": 503,
+   "traced": 497,
+   "priced": 495,
+   "active": 391,
+   "scored": 383,
+   "passed": 104,
+   "buys": 6,
+   "sells": 6,
+   "tax_holds": 0,
+   "holdings": [
+    "META",
+    "JBHT",
+    "EOG",
+    "ACN",
+    "COP",
+    "ATO",
+    "CPRT",
+    "SNA",
+    "LULU",
+    "CTAS",
+    "QCOM",
+    "ULTA",
+    "CF",
+    "APA",
+    "MU",
+    "ES",
+    "AOS",
+    "ADBE",
+    "AEE",
+    "EXE",
+    "EIX",
+    "DECK",
+    "EQT",
+    "INTU",
+    "ALB"
+   ],
+   "cash_share": 0.0,
+   "turnover": 0.1679
+  }
+ ],
+ "curve": [
+  {
+   "date": "2012-03-15",
+   "model": 100.0,
+   "EW": 100.0,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 100.0,
+   "QUAL": null
+  },
+  {
+   "date": "2012-03-16",
+   "model": 100.2874,
+   "EW": 100.0458,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 100.1385,
+   "QUAL": null
+  },
+  {
+   "date": "2012-03-23",
+   "model": 99.5712,
+   "EW": 99.31,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 99.6745,
+   "QUAL": null
+  },
+  {
+   "date": "2012-03-30",
+   "model": 98.7176,
+   "EW": 99.8807,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 100.5025,
+   "QUAL": null
+  },
+  {
+   "date": "2012-04-06",
+   "model": 97.1642,
+   "EW": 99.0791,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 99.7745,
+   "QUAL": null
+  },
+  {
+   "date": "2012-04-13",
+   "model": 95.6183,
+   "EW": 97.402,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 97.883,
+   "QUAL": null
+  },
+  {
+   "date": "2012-04-20",
+   "model": 96.7055,
+   "EW": 98.3096,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 98.4612,
+   "QUAL": null
+  },
+  {
+   "date": "2012-04-27",
+   "model": 97.9441,
+   "EW": 99.9227,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 100.2027,
+   "QUAL": null
+  },
+  {
+   "date": "2012-05-04",
+   "model": 95.4595,
+   "EW": 97.6865,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 97.7831,
+   "QUAL": null
+  },
+  {
+   "date": "2012-05-11",
+   "model": 94.0166,
+   "EW": 96.6779,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 96.791,
+   "QUAL": null
+  },
+  {
+   "date": "2012-05-18",
+   "model": 89.342,
+   "EW": 92.1317,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 92.6013,
+   "QUAL": null
+  },
+  {
+   "date": "2012-05-25",
+   "model": 91.3703,
+   "EW": 94.6045,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 94.2858,
+   "QUAL": null
+  },
+  {
+   "date": "2012-06-01",
+   "model": 88.8902,
+   "EW": 91.3007,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 91.4736,
+   "QUAL": null
+  },
+  {
+   "date": "2012-06-08",
+   "model": 92.1906,
+   "EW": 94.6796,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 94.9995,
+   "QUAL": null
+  },
+  {
+   "date": "2012-06-15",
+   "model": 93.2799,
+   "EW": 95.5905,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 96.2379,
+   "QUAL": null
+  },
+  {
+   "date": "2012-06-22",
+   "model": 92.0666,
+   "EW": 94.9792,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 95.75,
+   "QUAL": null
+  },
+  {
+   "date": "2012-06-29",
+   "model": 95.0669,
+   "EW": 96.9336,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 97.644,
+   "QUAL": null
+  },
+  {
+   "date": "2012-07-06",
+   "model": 94.4726,
+   "EW": 96.5049,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 97.2064,
+   "QUAL": null
+  },
+  {
+   "date": "2012-07-13",
+   "model": 93.9033,
+   "EW": 96.1893,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 97.393,
+   "QUAL": null
+  },
+  {
+   "date": "2012-07-20",
+   "model": 94.633,
+   "EW": 96.9513,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 97.9095,
+   "QUAL": null
+  },
+  {
+   "date": "2012-07-27",
+   "model": 96.1741,
+   "EW": 98.455,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 99.4951,
+   "QUAL": null
+  },
+  {
+   "date": "2012-08-03",
+   "model": 96.5794,
+   "EW": 98.3185,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 99.9758,
+   "QUAL": null
+  },
+  {
+   "date": "2012-08-10",
+   "model": 99.055,
+   "EW": 99.9775,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 101.0448,
+   "QUAL": null
+  },
+  {
+   "date": "2012-08-17",
+   "model": 98.9781,
+   "EW": 101.1181,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 102.0062,
+   "QUAL": null
+  },
+  {
+   "date": "2012-08-24",
+   "model": 97.1391,
+   "EW": 100.3114,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 101.5254,
+   "QUAL": null
+  },
+  {
+   "date": "2012-08-31",
+   "model": 96.4478,
+   "EW": 99.8869,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 101.2743,
+   "QUAL": null
+  },
+  {
+   "date": "2012-09-07",
+   "model": 99.1934,
+   "EW": 102.1404,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 103.5486,
+   "QUAL": null
+  },
+  {
+   "date": "2012-09-14",
+   "model": 102.4926,
+   "EW": 104.2901,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 105.6364,
+   "QUAL": null
+  },
+  {
+   "date": "2012-09-15",
+   "model": 102.4926,
+   "EW": 104.2901,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 105.6364,
+   "QUAL": null
+  },
+  {
+   "date": "2012-09-21",
+   "model": 100.706,
+   "EW": 103.33,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 105.2121,
+   "QUAL": null
+  },
+  {
+   "date": "2012-09-28",
+   "model": 99.7099,
+   "EW": 101.9452,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 103.8417,
+   "QUAL": null
+  },
+  {
+   "date": "2012-10-05",
+   "model": 101.0723,
+   "EW": 103.3308,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 105.4069,
+   "QUAL": null
+  },
+  {
+   "date": "2012-10-12",
+   "model": 99.3674,
+   "EW": 101.2226,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 103.0628,
+   "QUAL": null
+  },
+  {
+   "date": "2012-10-19",
+   "model": 100.2267,
+   "EW": 101.9099,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 103.4234,
+   "QUAL": null
+  },
+  {
+   "date": "2012-10-26",
+   "model": 98.4208,
+   "EW": 100.6371,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 101.952,
+   "QUAL": null
+  },
+  {
+   "date": "2012-11-02",
+   "model": 97.9812,
+   "EW": 101.3183,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 102.1035,
+   "QUAL": null
+  },
+  {
+   "date": "2012-11-09",
+   "model": 94.2289,
+   "EW": 99.4725,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 99.6511,
+   "QUAL": null
+  },
+  {
+   "date": "2012-11-16",
+   "model": 93.0831,
+   "EW": 98.7277,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 98.3601,
+   "QUAL": null
+  },
+  {
+   "date": "2012-11-23",
+   "model": 95.4048,
+   "EW": 101.9797,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 101.952,
+   "QUAL": null
+  },
+  {
+   "date": "2012-11-30",
+   "model": 95.9805,
+   "EW": 102.763,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 102.529,
+   "QUAL": null
+  },
+  {
+   "date": "2012-12-07",
+   "model": 96.2305,
+   "EW": 103.1768,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 102.7165,
+   "QUAL": null
+  },
+  {
+   "date": "2012-12-14",
+   "model": 96.7033,
+   "EW": 103.6668,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 102.493,
+   "QUAL": null
+  },
+  {
+   "date": "2012-12-21",
+   "model": 98.2903,
+   "EW": 105.0855,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 103.7211,
+   "QUAL": null
+  },
+  {
+   "date": "2012-12-28",
+   "model": 96.0381,
+   "EW": 102.9842,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 101.7162,
+   "QUAL": null
+  },
+  {
+   "date": "2013-01-04",
+   "model": 99.7249,
+   "EW": 107.8779,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 106.3216,
+   "QUAL": null
+  },
+  {
+   "date": "2013-01-11",
+   "model": 100.1064,
+   "EW": 108.1223,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 106.83,
+   "QUAL": null
+  },
+  {
+   "date": "2013-01-18",
+   "model": 101.207,
+   "EW": 109.9289,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 107.7453,
+   "QUAL": null
+  },
+  {
+   "date": "2013-01-25",
+   "model": 103.6559,
+   "EW": 112.1621,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 109.1399,
+   "QUAL": null
+  },
+  {
+   "date": "2013-02-01",
+   "model": 104.3053,
+   "EW": 112.9011,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 109.8591,
+   "QUAL": null
+  },
+  {
+   "date": "2013-02-08",
+   "model": 105.743,
+   "EW": 113.6587,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 110.2658,
+   "QUAL": null
+  },
+  {
+   "date": "2013-02-15",
+   "model": 105.2118,
+   "EW": 114.0978,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 110.4909,
+   "QUAL": null
+  },
+  {
+   "date": "2013-02-22",
+   "model": 102.7334,
+   "EW": 112.9882,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 110.3312,
+   "QUAL": null
+  },
+  {
+   "date": "2013-03-01",
+   "model": 102.906,
+   "EW": 113.5597,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 110.4909,
+   "QUAL": null
+  },
+  {
+   "date": "2013-03-08",
+   "model": 104.5601,
+   "EW": 116.2399,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 112.91,
+   "QUAL": null
+  },
+  {
+   "date": "2013-03-15",
+   "model": 106.0055,
+   "EW": 116.8953,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 113.6967,
+   "QUAL": null
+  },
+  {
+   "date": "2013-03-22",
+   "model": 104.0349,
+   "EW": 116.3541,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 113.5289,
+   "QUAL": null
+  },
+  {
+   "date": "2013-03-29",
+   "model": 105.4724,
+   "EW": 117.9632,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 114.3095,
+   "QUAL": null
+  },
+  {
+   "date": "2013-04-05",
+   "model": 105.2243,
+   "EW": 116.1798,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 113.2078,
+   "QUAL": null
+  },
+  {
+   "date": "2013-04-12",
+   "model": 107.0202,
+   "EW": 119.2187,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 115.8636,
+   "QUAL": null
+  },
+  {
+   "date": "2013-04-19",
+   "model": 105.3158,
+   "EW": 116.5618,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 113.4413,
+   "QUAL": null
+  },
+  {
+   "date": "2013-04-26",
+   "model": 107.9058,
+   "EW": 119.0808,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 115.4551,
+   "QUAL": null
+  },
+  {
+   "date": "2013-05-03",
+   "model": 109.9961,
+   "EW": 121.5733,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 117.7387,
+   "QUAL": null
+  },
+  {
+   "date": "2013-05-10",
+   "model": 111.2071,
+   "EW": 123.3392,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 119.2272,
+   "QUAL": null
+  },
+  {
+   "date": "2013-05-17",
+   "model": 112.4583,
+   "EW": 125.9005,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 121.8027,
+   "QUAL": null
+  },
+  {
+   "date": "2013-05-24",
+   "model": 110.4574,
+   "EW": 123.9004,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 120.6134,
+   "QUAL": null
+  },
+  {
+   "date": "2013-05-31",
+   "model": 109.4642,
+   "EW": 122.6166,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 119.2563,
+   "QUAL": null
+  },
+  {
+   "date": "2013-06-07",
+   "model": 110.6405,
+   "EW": 123.3948,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 120.2414,
+   "QUAL": null
+  },
+  {
+   "date": "2013-06-14",
+   "model": 109.0141,
+   "EW": 122.4725,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 119.0593,
+   "QUAL": null
+  },
+  {
+   "date": "2013-06-21",
+   "model": 105.8581,
+   "EW": 119.5604,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 116.6747,
+   "QUAL": null
+  },
+  {
+   "date": "2013-06-28",
+   "model": 106.3815,
+   "EW": 121.0483,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 117.6649,
+   "QUAL": null
+  },
+  {
+   "date": "2013-07-05",
+   "model": 107.5339,
+   "EW": 122.4938,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 119.572,
+   "QUAL": null
+  },
+  {
+   "date": "2013-07-12",
+   "model": 111.0193,
+   "EW": 126.5065,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 122.8653,
+   "QUAL": null
+  },
+  {
+   "date": "2013-07-19",
+   "model": 112.5424,
+   "EW": 127.3984,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 124.0829,
+   "QUAL": 112.5424
+  },
+  {
+   "date": "2013-07-26",
+   "model": 111.2216,
+   "EW": 127.227,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 124.0389,
+   "QUAL": 112.7912
+  },
+  {
+   "date": "2013-08-02",
+   "model": 111.9234,
+   "EW": 129.7237,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 125.3885,
+   "QUAL": 114.7136
+  },
+  {
+   "date": "2013-08-09",
+   "model": 110.6365,
+   "EW": 128.7992,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 124.1856,
+   "QUAL": 113.9446
+  },
+  {
+   "date": "2013-08-16",
+   "model": 108.2821,
+   "EW": 125.8006,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 121.633,
+   "QUAL": 111.5472
+  },
+  {
+   "date": "2013-08-23",
+   "model": 107.7219,
+   "EW": 126.6987,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 122.2125,
+   "QUAL": 112.9947
+  },
+  {
+   "date": "2013-08-30",
+   "model": 105.5299,
+   "EW": 124.2341,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 120.0341,
+   "QUAL": 111.0044
+  },
+  {
+   "date": "2013-09-06",
+   "model": 107.0514,
+   "EW": 126.259,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 121.7871,
+   "QUAL": 113.1304
+  },
+  {
+   "date": "2013-09-13",
+   "model": 108.8781,
+   "EW": 129.089,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 124.2003,
+   "QUAL": 115.2564
+  },
+  {
+   "date": "2013-09-15",
+   "model": 108.8781,
+   "EW": 129.089,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 124.2003,
+   "QUAL": 115.2564
+  },
+  {
+   "date": "2013-09-20",
+   "model": 110.4597,
+   "EW": 131.1063,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 125.8301,
+   "QUAL": 117.292
+  },
+  {
+   "date": "2013-09-27",
+   "model": 109.4422,
+   "EW": 129.9795,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 124.4961,
+   "QUAL": 115.9575
+  },
+  {
+   "date": "2013-10-04",
+   "model": 109.8402,
+   "EW": 130.4579,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 124.4813,
+   "QUAL": 115.6625
+  },
+  {
+   "date": "2013-10-11",
+   "model": 110.6969,
+   "EW": 131.1947,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 125.4911,
+   "QUAL": 115.7306
+  },
+  {
+   "date": "2013-10-18",
+   "model": 114.8185,
+   "EW": 133.6988,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 128.5351,
+   "QUAL": 118.9982
+  },
+  {
+   "date": "2013-10-25",
+   "model": 116.2685,
+   "EW": 135.3345,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 129.6849,
+   "QUAL": 120.1783
+  },
+  {
+   "date": "2013-11-01",
+   "model": 116.2298,
+   "EW": 135.7101,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 129.8766,
+   "QUAL": 120.9271
+  },
+  {
+   "date": "2013-11-08",
+   "model": 116.6906,
+   "EW": 136.1426,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 130.6726,
+   "QUAL": 121.5397
+  },
+  {
+   "date": "2013-11-15",
+   "model": 118.9055,
+   "EW": 138.8461,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 132.7068,
+   "QUAL": 124.4671
+  },
+  {
+   "date": "2013-11-22",
+   "model": 118.4079,
+   "EW": 138.5466,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 133.267,
+   "QUAL": 124.9436
+  },
+  {
+   "date": "2013-11-29",
+   "model": 118.4297,
+   "EW": 138.5458,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 133.407,
+   "QUAL": 125.8059
+  },
+  {
+   "date": "2013-12-06",
+   "model": 119.2503,
+   "EW": 138.5104,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 133.3629,
+   "QUAL": 125.4202
+  },
+  {
+   "date": "2013-12-13",
+   "model": 117.2935,
+   "EW": 136.2782,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 131.277,
+   "QUAL": 123.4686
+  },
+  {
+   "date": "2013-12-20",
+   "model": 119.8593,
+   "EW": 139.7194,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 134.5463,
+   "QUAL": 126.6228
+  },
+  {
+   "date": "2013-12-27",
+   "model": 121.2455,
+   "EW": 141.6043,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 136.2434,
+   "QUAL": 128.1825
+  },
+  {
+   "date": "2014-01-03",
+   "model": 120.4981,
+   "EW": 141.0696,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 135.532,
+   "QUAL": 127.4766
+  },
+  {
+   "date": "2014-01-10",
+   "model": 122.5292,
+   "EW": 142.6824,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 136.4582,
+   "QUAL": 128.1597
+  },
+  {
+   "date": "2014-01-17",
+   "model": 122.0087,
+   "EW": 142.4013,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 136.0877,
+   "QUAL": 128.2052
+  },
+  {
+   "date": "2014-01-24",
+   "model": 119.152,
+   "EW": 138.4579,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 132.5677,
+   "QUAL": 124.7901
+  },
+  {
+   "date": "2014-01-31",
+   "model": 119.0546,
+   "EW": 138.8815,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 132.0416,
+   "QUAL": 123.2874
+  },
+  {
+   "date": "2014-02-07",
+   "model": 119.1756,
+   "EW": 140.0886,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 133.1532,
+   "QUAL": 124.3802
+  },
+  {
+   "date": "2014-02-14",
+   "model": 122.6667,
+   "EW": 143.8432,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 136.3693,
+   "QUAL": 127.636
+  },
+  {
+   "date": "2014-02-21",
+   "model": 123.7775,
+   "EW": 144.8409,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 136.273,
+   "QUAL": 127.8409
+  },
+  {
+   "date": "2014-02-28",
+   "model": 125.519,
+   "EW": 146.7704,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 138.0516,
+   "QUAL": 129.3208
+  },
+  {
+   "date": "2014-03-07",
+   "model": 126.4051,
+   "EW": 148.0147,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 139.5114,
+   "QUAL": 129.6396
+  },
+  {
+   "date": "2014-03-14",
+   "model": 125.9251,
+   "EW": 145.3968,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 136.8436,
+   "QUAL": 127.4994
+  },
+  {
+   "date": "2014-03-15",
+   "model": 125.9251,
+   "EW": 145.3968,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 136.8436,
+   "QUAL": 127.4994
+  },
+  {
+   "date": "2014-03-21",
+   "model": 127.4165,
+   "EW": 147.1593,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 138.5938,
+   "QUAL": 128.5012
+  },
+  {
+   "date": "2014-03-28",
+   "model": 128.8068,
+   "EW": 146.5482,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 138.0654,
+   "QUAL": 127.5035
+  },
+  {
+   "date": "2014-04-04",
+   "model": 131.0904,
+   "EW": 147.6958,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 138.7428,
+   "QUAL": 127.8234
+  },
+  {
+   "date": "2014-04-11",
+   "model": 127.959,
+   "EW": 143.8848,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 135.1029,
+   "QUAL": 124.6244
+  },
+  {
+   "date": "2014-04-18",
+   "model": 131.5497,
+   "EW": 147.6735,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 138.7352,
+   "QUAL": 128.349
+  },
+  {
+   "date": "2014-04-25",
+   "model": 130.5306,
+   "EW": 147.2089,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 138.6609,
+   "QUAL": 127.8692
+  },
+  {
+   "date": "2014-05-02",
+   "model": 129.8104,
+   "EW": 148.2063,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 139.9783,
+   "QUAL": 129.56
+  },
+  {
+   "date": "2014-05-09",
+   "model": 129.1838,
+   "EW": 147.781,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 139.9038,
+   "QUAL": 129.6057
+  },
+  {
+   "date": "2014-05-16",
+   "model": 129.545,
+   "EW": 148.1392,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 139.9709,
+   "QUAL": 129.72
+  },
+  {
+   "date": "2014-05-23",
+   "model": 129.8862,
+   "EW": 149.7344,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 141.6828,
+   "QUAL": 131.2738
+  },
+  {
+   "date": "2014-05-30",
+   "model": 132.6634,
+   "EW": 151.7823,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 143.4171,
+   "QUAL": 132.6905
+  },
+  {
+   "date": "2014-06-06",
+   "model": 134.4028,
+   "EW": 153.9678,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 145.4267,
+   "QUAL": 134.1301
+  },
+  {
+   "date": "2014-06-13",
+   "model": 133.9105,
+   "EW": 152.6667,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 144.4964,
+   "QUAL": 132.4163
+  },
+  {
+   "date": "2014-06-20",
+   "model": 137.0089,
+   "EW": 155.3237,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 146.5425,
+   "QUAL": 133.833
+  },
+  {
+   "date": "2014-06-27",
+   "model": 137.2992,
+   "EW": 155.1603,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 146.4527,
+   "QUAL": 133.6779
+  },
+  {
+   "date": "2014-07-04",
+   "model": 138.0942,
+   "EW": 156.7691,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 148.2327,
+   "QUAL": 135.7651
+  },
+  {
+   "date": "2014-07-11",
+   "model": 136.8767,
+   "EW": 154.9639,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 147.0435,
+   "QUAL": 134.4348
+  },
+  {
+   "date": "2014-07-18",
+   "model": 138.007,
+   "EW": 154.9859,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 147.8663,
+   "QUAL": 135.0083
+  },
+  {
+   "date": "2014-07-25",
+   "model": 140.6471,
+   "EW": 155.2029,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 147.8737,
+   "QUAL": 135.1
+  },
+  {
+   "date": "2014-08-01",
+   "model": 136.0127,
+   "EW": 150.9413,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 143.9696,
+   "QUAL": 131.9117
+  },
+  {
+   "date": "2014-08-08",
+   "model": 136.0158,
+   "EW": 152.1571,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 144.5232,
+   "QUAL": 132.7833
+  },
+  {
+   "date": "2014-08-15",
+   "model": 136.9861,
+   "EW": 154.1211,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 146.3779,
+   "QUAL": 134.6183
+  },
+  {
+   "date": "2014-08-22",
+   "model": 140.5754,
+   "EW": 156.9692,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 148.9731,
+   "QUAL": 137.669
+  },
+  {
+   "date": "2014-08-29",
+   "model": 142.2477,
+   "EW": 158.1742,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 150.1099,
+   "QUAL": 138.2194
+  },
+  {
+   "date": "2014-09-05",
+   "model": 142.5738,
+   "EW": 158.6256,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 150.4091,
+   "QUAL": 138.2424
+  },
+  {
+   "date": "2014-09-12",
+   "model": 141.1017,
+   "EW": 156.5689,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 148.9282,
+   "QUAL": 137.2561
+  },
+  {
+   "date": "2014-09-15",
+   "model": 141.0874,
+   "EW": 156.3311,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 148.816,
+   "QUAL": 136.8891
+  },
+  {
+   "date": "2014-09-19",
+   "model": 142.3025,
+   "EW": 157.796,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 150.8041,
+   "QUAL": 138.9534
+  },
+  {
+   "date": "2014-09-26",
+   "model": 140.1471,
+   "EW": 155.2879,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 148.7001,
+   "QUAL": 137.6589
+  },
+  {
+   "date": "2014-10-03",
+   "model": 138.0471,
+   "EW": 154.0537,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 147.6633,
+   "QUAL": 136.6465
+  },
+  {
+   "date": "2014-10-10",
+   "model": 133.4734,
+   "EW": 148.4171,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 143.17,
+   "QUAL": 132.528
+  },
+  {
+   "date": "2014-10-17",
+   "model": 131.6749,
+   "EW": 148.2971,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 141.6146,
+   "QUAL": 131.1705
+  },
+  {
+   "date": "2014-10-24",
+   "model": 137.1068,
+   "EW": 155.0386,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 147.5956,
+   "QUAL": 136.5545
+  },
+  {
+   "date": "2014-10-31",
+   "model": 140.2122,
+   "EW": 159.0218,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 151.5254,
+   "QUAL": 140.811
+  },
+  {
+   "date": "2014-11-07",
+   "model": 142.0326,
+   "EW": 160.5168,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 152.7877,
+   "QUAL": 141.0641
+  },
+  {
+   "date": "2014-11-14",
+   "model": 141.9338,
+   "EW": 160.9414,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 153.464,
+   "QUAL": 142.1225
+  },
+  {
+   "date": "2014-11-21",
+   "model": 143.49,
+   "EW": 163.3455,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 155.2974,
+   "QUAL": 143.2959
+  },
+  {
+   "date": "2014-11-28",
+   "model": 142.5803,
+   "EW": 163.9533,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 155.6881,
+   "QUAL": 144.0322
+  },
+  {
+   "date": "2014-12-05",
+   "model": 142.6167,
+   "EW": 164.1506,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 156.2892,
+   "QUAL": 144.8835
+  },
+  {
+   "date": "2014-12-12",
+   "model": 137.6091,
+   "EW": 158.5233,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 150.9468,
+   "QUAL": 140.3508
+  },
+  {
+   "date": "2014-12-19",
+   "model": 145.0826,
+   "EW": 164.3599,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 156.0337,
+   "QUAL": 144.9065
+  },
+  {
+   "date": "2014-12-26",
+   "model": 146.1814,
+   "EW": 166.1084,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 157.4843,
+   "QUAL": 145.0215
+  },
+  {
+   "date": "2015-01-02",
+   "model": 144.3885,
+   "EW": 163.8972,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 155.2101,
+   "QUAL": 143.2039
+  },
+  {
+   "date": "2015-01-09",
+   "model": 143.0727,
+   "EW": 163.2452,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 154.3186,
+   "QUAL": 142.8127
+  },
+  {
+   "date": "2015-01-16",
+   "model": 142.4042,
+   "EW": 161.3615,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 152.339,
+   "QUAL": 141.2712
+  },
+  {
+   "date": "2015-01-23",
+   "model": 145.7038,
+   "EW": 164.0266,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 154.8625,
+   "QUAL": 144.1472
+  },
+  {
+   "date": "2015-01-30",
+   "model": 141.2196,
+   "EW": 160.3727,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 150.6919,
+   "QUAL": 140.742
+  },
+  {
+   "date": "2015-02-06",
+   "model": 144.9131,
+   "EW": 164.3992,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 155.3007,
+   "QUAL": 143.8941
+  },
+  {
+   "date": "2015-02-13",
+   "model": 147.3425,
+   "EW": 167.951,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 158.4966,
+   "QUAL": 147.1153
+  },
+  {
+   "date": "2015-02-20",
+   "model": 149.1031,
+   "EW": 169.7933,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.5997,
+   "QUAL": 148.8639
+  },
+  {
+   "date": "2015-02-27",
+   "model": 146.9855,
+   "EW": 169.4287,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.1615,
+   "QUAL": 149.209
+  },
+  {
+   "date": "2015-03-06",
+   "model": 143.979,
+   "EW": 166.1366,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 156.7741,
+   "QUAL": 147.0923
+  },
+  {
+   "date": "2015-03-13",
+   "model": 142.9987,
+   "EW": 165.1641,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 155.5123,
+   "QUAL": 145.2516
+  },
+  {
+   "date": "2015-03-15",
+   "model": 142.9987,
+   "EW": 165.1641,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 155.5123,
+   "QUAL": 145.2516
+  },
+  {
+   "date": "2015-03-20",
+   "model": 147.3944,
+   "EW": 170.1435,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.6823,
+   "QUAL": 149.9453
+  },
+  {
+   "date": "2015-03-27",
+   "model": 143.6932,
+   "EW": 167.0499,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 156.1381,
+   "QUAL": 146.5896
+  },
+  {
+   "date": "2015-04-03",
+   "model": 143.6711,
+   "EW": 167.9984,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 156.6693,
+   "QUAL": 146.2664
+  },
+  {
+   "date": "2015-04-10",
+   "model": 146.8829,
+   "EW": 170.7867,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.4015,
+   "QUAL": 148.6445
+  },
+  {
+   "date": "2015-04-17",
+   "model": 145.8957,
+   "EW": 169.1944,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 157.8153,
+   "QUAL": 146.4742
+  },
+  {
+   "date": "2015-04-24",
+   "model": 147.7697,
+   "EW": 171.5028,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 160.6233,
+   "QUAL": 150.3762
+  },
+  {
+   "date": "2015-05-01",
+   "model": 146.7244,
+   "EW": 170.4882,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.9176,
+   "QUAL": 149.2217
+  },
+  {
+   "date": "2015-05-08",
+   "model": 145.7582,
+   "EW": 171.0161,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 160.6005,
+   "QUAL": 150.1684
+  },
+  {
+   "date": "2015-05-15",
+   "model": 145.517,
+   "EW": 171.9335,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 161.2229,
+   "QUAL": 151.115
+  },
+  {
+   "date": "2015-05-22",
+   "model": 144.121,
+   "EW": 172.2038,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 161.6402,
+   "QUAL": 151.2997
+  },
+  {
+   "date": "2015-05-29",
+   "model": 143.3073,
+   "EW": 170.0147,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 160.2363,
+   "QUAL": 149.3603
+  },
+  {
+   "date": "2015-06-05",
+   "model": 142.0311,
+   "EW": 168.7604,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.1966,
+   "QUAL": 148.2289
+  },
+  {
+   "date": "2015-06-12",
+   "model": 141.2026,
+   "EW": 168.4516,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.3787,
+   "QUAL": 148.6676
+  },
+  {
+   "date": "2015-06-19",
+   "model": 140.7583,
+   "EW": 170.0874,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 160.7641,
+   "QUAL": 150.4916
+  },
+  {
+   "date": "2015-06-26",
+   "model": 139.4414,
+   "EW": 169.1848,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 160.0091,
+   "QUAL": 149.247
+  },
+  {
+   "date": "2015-07-03",
+   "model": 137.2865,
+   "EW": 166.8231,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 158.0949,
+   "QUAL": 147.5768
+  },
+  {
+   "date": "2015-07-10",
+   "model": 135.8696,
+   "EW": 166.3661,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 158.2246,
+   "QUAL": 147.6928
+  },
+  {
+   "date": "2015-07-17",
+   "model": 137.0422,
+   "EW": 167.9255,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 162.0376,
+   "QUAL": 152.3321
+  },
+  {
+   "date": "2015-07-24",
+   "model": 133.3341,
+   "EW": 164.128,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 158.6212,
+   "QUAL": 148.5279
+  },
+  {
+   "date": "2015-07-31",
+   "model": 136.1578,
+   "EW": 167.6019,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 160.5276,
+   "QUAL": 150.8243
+  },
+  {
+   "date": "2015-08-07",
+   "model": 135.3109,
+   "EW": 166.2131,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 158.583,
+   "QUAL": 149.3397
+  },
+  {
+   "date": "2015-08-14",
+   "model": 135.9683,
+   "EW": 167.8945,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 159.704,
+   "QUAL": 150.4532
+  },
+  {
+   "date": "2015-08-21",
+   "model": 129.3733,
+   "EW": 159.2976,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 150.8654,
+   "QUAL": 142.1488
+  },
+  {
+   "date": "2015-08-28",
+   "model": 130.6978,
+   "EW": 160.3198,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 151.9713,
+   "QUAL": 144.2365
+  },
+  {
+   "date": "2015-09-04",
+   "model": 127.2492,
+   "EW": 155.3504,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 146.8695,
+   "QUAL": 139.458
+  },
+  {
+   "date": "2015-09-11",
+   "model": 129.1491,
+   "EW": 158.3155,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 150.0343,
+   "QUAL": 142.3344
+  },
+  {
+   "date": "2015-09-15",
+   "model": 130.0828,
+   "EW": 159.5439,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 151.3459,
+   "QUAL": 143.587
+  },
+  {
+   "date": "2015-09-18",
+   "model": 129.6076,
+   "EW": 158.3832,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 149.8254,
+   "QUAL": 142.2184
+  },
+  {
+   "date": "2015-09-25",
+   "model": 126.5975,
+   "EW": 154.7911,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 147.8322,
+   "QUAL": 141.066
+  },
+  {
+   "date": "2015-10-02",
+   "model": 127.8808,
+   "EW": 156.3436,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 149.4804,
+   "QUAL": 142.65
+  },
+  {
+   "date": "2015-10-09",
+   "model": 134.0727,
+   "EW": 162.7964,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 154.3328,
+   "QUAL": 147.0991
+  },
+  {
+   "date": "2015-10-16",
+   "model": 133.8767,
+   "EW": 162.3047,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 155.8199,
+   "QUAL": 148.0308
+  },
+  {
+   "date": "2015-10-23",
+   "model": 137.6329,
+   "EW": 164.104,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 159.0702,
+   "QUAL": 152.6429
+  },
+  {
+   "date": "2015-10-30",
+   "model": 137.4339,
+   "EW": 164.3959,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 159.3921,
+   "QUAL": 152.9924
+  },
+  {
+   "date": "2015-11-06",
+   "model": 138.5181,
+   "EW": 165.5875,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 161.0096,
+   "QUAL": 154.1337
+  },
+  {
+   "date": "2015-11-13",
+   "model": 131.9328,
+   "EW": 158.7913,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 155.2604,
+   "QUAL": 148.4501
+  },
+  {
+   "date": "2015-11-20",
+   "model": 136.2496,
+   "EW": 163.8757,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 160.45,
+   "QUAL": 153.9008
+  },
+  {
+   "date": "2015-11-27",
+   "model": 135.5485,
+   "EW": 164.6386,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 160.6416,
+   "QUAL": 154.4599
+  },
+  {
+   "date": "2015-12-04",
+   "model": 135.7719,
+   "EW": 163.7698,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 160.6876,
+   "QUAL": 154.553
+  },
+  {
+   "date": "2015-12-11",
+   "model": 129.1207,
+   "EW": 157.558,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 154.7544,
+   "QUAL": 148.9393
+  },
+  {
+   "date": "2015-12-18",
+   "model": 128.3096,
+   "EW": 156.6521,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 154.2411,
+   "QUAL": 148.2871
+  },
+  {
+   "date": "2015-12-25",
+   "model": 131.8845,
+   "EW": 161.8441,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 158.6057,
+   "QUAL": 152.4326
+  },
+  {
+   "date": "2016-01-01",
+   "model": 130.0606,
+   "EW": 160.1947,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 157.2099,
+   "QUAL": 151.0292
+  },
+  {
+   "date": "2016-01-08",
+   "model": 122.9668,
+   "EW": 150.7398,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 147.995,
+   "QUAL": 142.2814
+  },
+  {
+   "date": "2016-01-15",
+   "model": 119.5918,
+   "EW": 146.8042,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 144.8256,
+   "QUAL": 139.9891
+  },
+  {
+   "date": "2016-01-22",
+   "model": 120.5972,
+   "EW": 149.2159,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 146.9154,
+   "QUAL": 142.0475
+  },
+  {
+   "date": "2016-01-29",
+   "model": 124.1459,
+   "EW": 152.7609,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 149.383,
+   "QUAL": 144.059
+  },
+  {
+   "date": "2016-02-05",
+   "model": 122.4906,
+   "EW": 149.6173,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 144.9336,
+   "QUAL": 140.4804
+  },
+  {
+   "date": "2016-02-12",
+   "model": 120.3628,
+   "EW": 148.4373,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 143.9157,
+   "QUAL": 140.2699
+  },
+  {
+   "date": "2016-02-19",
+   "model": 124.6959,
+   "EW": 153.6424,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 148.0567,
+   "QUAL": 144.176
+  },
+  {
+   "date": "2016-02-26",
+   "model": 129.1377,
+   "EW": 157.2159,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 150.4394,
+   "QUAL": 146.0004
+  },
+  {
+   "date": "2016-03-04",
+   "model": 133.6131,
+   "EW": 162.2384,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 154.5573,
+   "QUAL": 148.9709
+  },
+  {
+   "date": "2016-03-11",
+   "model": 136.6079,
+   "EW": 164.7857,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 156.354,
+   "QUAL": 150.6082
+  },
+  {
+   "date": "2016-03-15",
+   "model": 135.6257,
+   "EW": 163.6843,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 155.899,
+   "QUAL": 150.7486
+  },
+  {
+   "date": "2016-03-18",
+   "model": 138.4809,
+   "EW": 167.6984,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 158.4161,
+   "QUAL": 152.9706
+  },
+  {
+   "date": "2016-03-25",
+   "model": 136.5367,
+   "EW": 165.7811,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 157.4395,
+   "QUAL": 151.5672
+  },
+  {
+   "date": "2016-04-01",
+   "model": 139.1728,
+   "EW": 168.9496,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 160.3848,
+   "QUAL": 154.6547
+  },
+  {
+   "date": "2016-04-08",
+   "model": 135.9186,
+   "EW": 166.5759,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 158.5091,
+   "QUAL": 153.2045
+  },
+  {
+   "date": "2016-04-15",
+   "model": 138.7558,
+   "EW": 169.2777,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 161.0515,
+   "QUAL": 155.4265
+  },
+  {
+   "date": "2016-04-22",
+   "model": 139.7057,
+   "EW": 170.3319,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 161.9738,
+   "QUAL": 155.5669
+  },
+  {
+   "date": "2016-04-29",
+   "model": 138.4391,
+   "EW": 169.0797,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 159.9276,
+   "QUAL": 152.877
+  },
+  {
+   "date": "2016-05-06",
+   "model": 136.2537,
+   "EW": 167.5568,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 159.4547,
+   "QUAL": 152.5028
+  },
+  {
+   "date": "2016-05-13",
+   "model": 133.0243,
+   "EW": 166.0676,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 158.7106,
+   "QUAL": 151.8712
+  },
+  {
+   "date": "2016-05-20",
+   "model": 133.0444,
+   "EW": 166.7433,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 159.2765,
+   "QUAL": 151.7309
+  },
+  {
+   "date": "2016-05-27",
+   "model": 135.4762,
+   "EW": 170.6207,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 162.9582,
+   "QUAL": 154.9354
+  },
+  {
+   "date": "2016-06-03",
+   "model": 136.3919,
+   "EW": 171.7586,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 162.9892,
+   "QUAL": 154.5611
+  },
+  {
+   "date": "2016-06-10",
+   "model": 138.0224,
+   "EW": 171.8472,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 162.8264,
+   "QUAL": 154.4442
+  },
+  {
+   "date": "2016-06-17",
+   "model": 136.4805,
+   "EW": 170.6662,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 160.9073,
+   "QUAL": 152.7601
+  },
+  {
+   "date": "2016-06-24",
+   "model": 134.6056,
+   "EW": 167.8095,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 158.3517,
+   "QUAL": 150.369
+  },
+  {
+   "date": "2016-07-01",
+   "model": 139.2333,
+   "EW": 173.2346,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 163.5563,
+   "QUAL": 155.5445
+  },
+  {
+   "date": "2016-07-08",
+   "model": 140.8869,
+   "EW": 175.9763,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 165.6834,
+   "QUAL": 157.3088
+  },
+  {
+   "date": "2016-07-15",
+   "model": 143.4646,
+   "EW": 178.8664,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 168.161,
+   "QUAL": 159.3084
+  },
+  {
+   "date": "2016-07-22",
+   "model": 141.691,
+   "EW": 179.9198,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 169.2596,
+   "QUAL": 160.5551
+  },
+  {
+   "date": "2016-07-29",
+   "model": 141.6388,
+   "EW": 180.0595,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 169.1661,
+   "QUAL": 159.9906
+  },
+  {
+   "date": "2016-08-05",
+   "model": 141.1395,
+   "EW": 179.8415,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 169.9921,
+   "QUAL": 160.7669
+  },
+  {
+   "date": "2016-08-12",
+   "model": 139.6,
+   "EW": 180.3352,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 170.2102,
+   "QUAL": 160.9081
+  },
+  {
+   "date": "2016-08-19",
+   "model": 140.8973,
+   "EW": 181.3215,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 170.2725,
+   "QUAL": 160.9316
+  },
+  {
+   "date": "2016-08-26",
+   "model": 139.0348,
+   "EW": 179.5997,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 169.2986,
+   "QUAL": 160.0612
+  },
+  {
+   "date": "2016-09-02",
+   "model": 139.8347,
+   "EW": 179.9852,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 170.14,
+   "QUAL": 160.2729
+  },
+  {
+   "date": "2016-09-09",
+   "model": 136.5847,
+   "EW": 174.8877,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 166.1742,
+   "QUAL": 156.1796
+  },
+  {
+   "date": "2016-09-15",
+   "model": 137.7161,
+   "EW": 176.271,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 167.7325,
+   "QUAL": 157.9439
+  },
+  {
+   "date": "2016-09-16",
+   "model": 137.7315,
+   "EW": 175.6882,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 167.0841,
+   "QUAL": 157.2382
+  },
+  {
+   "date": "2016-09-23",
+   "model": 140.1377,
+   "EW": 178.4572,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 169.1358,
+   "QUAL": 159.1202
+  },
+  {
+   "date": "2016-09-30",
+   "model": 140.5152,
+   "EW": 179.6165,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 169.3785,
+   "QUAL": 159.4746
+  },
+  {
+   "date": "2016-10-07",
+   "model": 138.8822,
+   "EW": 177.5595,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 168.3918,
+   "QUAL": 158.2223
+  },
+  {
+   "date": "2016-10-14",
+   "model": 140.046,
+   "EW": 175.1305,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 166.8883,
+   "QUAL": 157.2771
+  },
+  {
+   "date": "2016-10-21",
+   "model": 141.1427,
+   "EW": 176.0545,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 167.5618,
+   "QUAL": 156.6154
+  },
+  {
+   "date": "2016-10-28",
+   "model": 141.4137,
+   "EW": 174.3599,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 166.4342,
+   "QUAL": 156.2137
+  },
+  {
+   "date": "2016-11-04",
+   "model": 138.3601,
+   "EW": 171.756,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 163.3097,
+   "QUAL": 153.7327
+  },
+  {
+   "date": "2016-11-11",
+   "model": 141.3862,
+   "EW": 178.7135,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 169.4725,
+   "QUAL": 159.64
+  },
+  {
+   "date": "2016-11-18",
+   "model": 144.5333,
+   "EW": 180.8191,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 171.1012,
+   "QUAL": 160.6325
+  },
+  {
+   "date": "2016-11-25",
+   "model": 146.9294,
+   "EW": 184.3463,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 173.4661,
+   "QUAL": 162.3574
+  },
+  {
+   "date": "2016-12-02",
+   "model": 145.6987,
+   "EW": 182.223,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 172.0253,
+   "QUAL": 160.3726
+  },
+  {
+   "date": "2016-12-09",
+   "model": 150.3904,
+   "EW": 188.16,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 177.3737,
+   "QUAL": 164.6967
+  },
+  {
+   "date": "2016-12-16",
+   "model": 149.4956,
+   "EW": 186.1619,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 177.2613,
+   "QUAL": 165.193
+  },
+  {
+   "date": "2016-12-23",
+   "model": 149.6081,
+   "EW": 186.3585,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 177.789,
+   "QUAL": 165.6704
+  },
+  {
+   "date": "2016-12-30",
+   "model": 148.4668,
+   "EW": 184.1883,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 176.0718,
+   "QUAL": 164.1265
+  },
+  {
+   "date": "2017-01-06",
+   "model": 150.6811,
+   "EW": 187.5014,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 178.9705,
+   "QUAL": 166.6442
+  },
+  {
+   "date": "2017-01-13",
+   "model": 151.9242,
+   "EW": 187.976,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 178.8445,
+   "QUAL": 165.4566
+  },
+  {
+   "date": "2017-01-20",
+   "model": 152.0227,
+   "EW": 188.2142,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 178.6003,
+   "QUAL": 165.4566
+  },
+  {
+   "date": "2017-01-27",
+   "model": 153.0394,
+   "EW": 190.2954,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 180.3568,
+   "QUAL": 167.0955
+  },
+  {
+   "date": "2017-02-03",
+   "model": 152.8891,
+   "EW": 190.1845,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 180.6483,
+   "QUAL": 167.048
+  },
+  {
+   "date": "2017-02-10",
+   "model": 154.7689,
+   "EW": 192.2018,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 182.3576,
+   "QUAL": 168.6869
+  },
+  {
+   "date": "2017-02-17",
+   "model": 157.4932,
+   "EW": 193.8576,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 185.1775,
+   "QUAL": 172.321
+  },
+  {
+   "date": "2017-02-24",
+   "model": 159.0476,
+   "EW": 194.86,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 186.4772,
+   "QUAL": 174.1024
+  },
+  {
+   "date": "2017-03-03",
+   "model": 159.2327,
+   "EW": 195.6414,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 187.8005,
+   "QUAL": 175.385
+  },
+  {
+   "date": "2017-03-10",
+   "model": 156.5565,
+   "EW": 194.3542,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 187.2255,
+   "QUAL": 174.8862
+  },
+  {
+   "date": "2017-03-15",
+   "model": 157.7624,
+   "EW": 196.1165,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 188.218,
+   "QUAL": 175.9788
+  },
+  {
+   "date": "2017-03-17",
+   "model": 157.0496,
+   "EW": 195.7037,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 187.5178,
+   "QUAL": 175.5749
+  },
+  {
+   "date": "2017-03-24",
+   "model": 155.67,
+   "EW": 193.4353,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 185.0101,
+   "QUAL": 173.5004
+  },
+  {
+   "date": "2017-03-31",
+   "model": 156.6734,
+   "EW": 195.48,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 186.4974,
+   "QUAL": 173.739
+  },
+  {
+   "date": "2017-04-07",
+   "model": 156.1773,
+   "EW": 194.3782,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 186.0701,
+   "QUAL": 173.1425
+  },
+  {
+   "date": "2017-04-14",
+   "model": 154.7109,
+   "EW": 192.4442,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 183.942,
+   "QUAL": 171.7344
+  },
+  {
+   "date": "2017-04-21",
+   "model": 157.1619,
+   "EW": 194.3384,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 185.5875,
+   "QUAL": 172.8082
+  },
+  {
+   "date": "2017-04-28",
+   "model": 158.4408,
+   "EW": 196.6315,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 188.3485,
+   "QUAL": 174.813
+  },
+  {
+   "date": "2017-05-05",
+   "model": 160.3809,
+   "EW": 197.7271,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 189.6302,
+   "QUAL": 175.4812
+  },
+  {
+   "date": "2017-05-12",
+   "model": 158.7409,
+   "EW": 196.6606,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 189.0606,
+   "QUAL": 174.7175
+  },
+  {
+   "date": "2017-05-19",
+   "model": 158.8558,
+   "EW": 196.6302,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 188.5305,
+   "QUAL": 174.5981
+  },
+  {
+   "date": "2017-05-26",
+   "model": 162.2412,
+   "EW": 199.2165,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 191.2203,
+   "QUAL": 177.1279
+  },
+  {
+   "date": "2017-06-02",
+   "model": 163.7616,
+   "EW": 202.0673,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 193.1664,
+   "QUAL": 179.1325
+  },
+  {
+   "date": "2017-06-09",
+   "model": 162.86,
+   "EW": 200.4205,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 192.5652,
+   "QUAL": 178.8462
+  },
+  {
+   "date": "2017-06-16",
+   "model": 162.0184,
+   "EW": 200.487,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 192.8921,
+   "QUAL": 179.6815
+  },
+  {
+   "date": "2017-06-23",
+   "model": 163.4325,
+   "EW": 200.7361,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 193.2817,
+   "QUAL": 179.7531
+  },
+  {
+   "date": "2017-06-30",
+   "model": 163.0155,
+   "EW": 199.8384,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 192.2244,
+   "QUAL": 178.4164
+  },
+  {
+   "date": "2017-07-07",
+   "model": 164.2403,
+   "EW": 199.4466,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 192.4708,
+   "QUAL": 178.7043
+  },
+  {
+   "date": "2017-07-14",
+   "model": 165.1631,
+   "EW": 202.539,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 195.2135,
+   "QUAL": 180.9834
+  },
+  {
+   "date": "2017-07-21",
+   "model": 165.0711,
+   "EW": 203.9103,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 196.2628,
+   "QUAL": 182.039
+  },
+  {
+   "date": "2017-07-28",
+   "model": 163.2357,
+   "EW": 203.3289,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 196.2867,
+   "QUAL": 180.2398
+  },
+  {
+   "date": "2017-08-04",
+   "model": 163.5433,
+   "EW": 202.8357,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 196.6842,
+   "QUAL": 180.7436
+  },
+  {
+   "date": "2017-08-11",
+   "model": 161.9138,
+   "EW": 199.8457,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 194.0687,
+   "QUAL": 178.2245
+  },
+  {
+   "date": "2017-08-18",
+   "model": 160.6636,
+   "EW": 198.5547,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 192.9477,
+   "QUAL": 177.025
+  },
+  {
+   "date": "2017-08-25",
+   "model": 161.1281,
+   "EW": 200.3071,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 194.4185,
+   "QUAL": 178.8243
+  },
+  {
+   "date": "2017-09-01",
+   "model": 162.8724,
+   "EW": 203.5653,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 197.026,
+   "QUAL": 181.4153
+  },
+  {
+   "date": "2017-09-08",
+   "model": 162.9553,
+   "EW": 203.7053,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 196.0244,
+   "QUAL": 181.3192
+  },
+  {
+   "date": "2017-09-15",
+   "model": 165.3891,
+   "EW": 206.7598,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 199.0823,
+   "QUAL": 184.27
+  },
+  {
+   "date": "2017-09-22",
+   "model": 164.0261,
+   "EW": 206.8018,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 199.282,
+   "QUAL": 184.8699
+  },
+  {
+   "date": "2017-09-29",
+   "model": 166.1128,
+   "EW": 208.7595,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 200.7121,
+   "QUAL": 185.8811
+  },
+  {
+   "date": "2017-10-06",
+   "model": 168.927,
+   "EW": 210.9325,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 203.2207,
+   "QUAL": 188.5558
+  },
+  {
+   "date": "2017-10-13",
+   "model": 169.2037,
+   "EW": 211.5232,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 203.6841,
+   "QUAL": 190.1461
+  },
+  {
+   "date": "2017-10-20",
+   "model": 171.6727,
+   "EW": 213.6546,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 205.4097,
+   "QUAL": 191.7606
+  },
+  {
+   "date": "2017-10-27",
+   "model": 170.2587,
+   "EW": 212.6539,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 205.8891,
+   "QUAL": 191.7606
+  },
+  {
+   "date": "2017-11-03",
+   "model": 172.4119,
+   "EW": 212.3329,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 206.4803,
+   "QUAL": 192.098
+  },
+  {
+   "date": "2017-11-10",
+   "model": 173.2072,
+   "EW": 212.5071,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 206.1927,
+   "QUAL": 192.2425
+  },
+  {
+   "date": "2017-11-17",
+   "model": 173.5564,
+   "EW": 214.105,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 206.0089,
+   "QUAL": 192.8209
+  },
+  {
+   "date": "2017-11-24",
+   "model": 175.0558,
+   "EW": 215.5201,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 208.0062,
+   "QUAL": 194.3149
+  },
+  {
+   "date": "2017-12-01",
+   "model": 177.507,
+   "EW": 219.5665,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 211.2817,
+   "QUAL": 198.2667
+  },
+  {
+   "date": "2017-12-08",
+   "model": 179.1333,
+   "EW": 220.7787,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 212.1206,
+   "QUAL": 199.4715
+  },
+  {
+   "date": "2017-12-15",
+   "model": 179.736,
+   "EW": 221.5158,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 214.0079,
+   "QUAL": 200.7005
+  },
+  {
+   "date": "2017-12-22",
+   "model": 181.5678,
+   "EW": 223.4252,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 214.8109,
+   "QUAL": 201.1764
+  },
+  {
+   "date": "2017-12-29",
+   "model": 180.4429,
+   "EW": 223.1686,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 214.2889,
+   "QUAL": 200.6681
+  },
+  {
+   "date": "2018-01-05",
+   "model": 183.7716,
+   "EW": 228.9821,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 219.5567,
+   "QUAL": 205.2672
+  },
+  {
+   "date": "2018-01-12",
+   "model": 186.575,
+   "EW": 232.9653,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 223.1701,
+   "QUAL": 208.7286
+  },
+  {
+   "date": "2018-01-19",
+   "model": 188.5485,
+   "EW": 234.7847,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 225.1697,
+   "QUAL": 211.6334
+  },
+  {
+   "date": "2018-01-26",
+   "model": 189.7732,
+   "EW": 239.2299,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 230.124,
+   "QUAL": 214.4897
+  },
+  {
+   "date": "2018-02-02",
+   "model": 181.7833,
+   "EW": 228.9547,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 221.1867,
+   "QUAL": 205.6787
+  },
+  {
+   "date": "2018-02-09",
+   "model": 173.7745,
+   "EW": 218.2938,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 209.9849,
+   "QUAL": 196.3836
+  },
+  {
+   "date": "2018-02-16",
+   "model": 181.0042,
+   "EW": 227.3731,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 219.3077,
+   "QUAL": 204.6862
+  },
+  {
+   "date": "2018-02-23",
+   "model": 182.3274,
+   "EW": 228.3796,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 220.5925,
+   "QUAL": 205.5819
+  },
+  {
+   "date": "2018-03-02",
+   "model": 179.599,
+   "EW": 223.6113,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 216.0716,
+   "QUAL": 202.3866
+  },
+  {
+   "date": "2018-03-09",
+   "model": 185.0137,
+   "EW": 231.2,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 223.9329,
+   "QUAL": 209.7937
+  },
+  {
+   "date": "2018-03-15",
+   "model": 184.9523,
+   "EW": 228.125,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 220.8254,
+   "QUAL": 207.3973
+  },
+  {
+   "date": "2018-03-16",
+   "model": 186.5126,
+   "EW": 229.2909,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 221.0648,
+   "QUAL": 207.9057
+  },
+  {
+   "date": "2018-03-23",
+   "model": 175.9378,
+   "EW": 217.8037,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 208.0444,
+   "QUAL": 195.9697
+  },
+  {
+   "date": "2018-03-30",
+   "model": 179.7166,
+   "EW": 222.407,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 212.1561,
+   "QUAL": 201.1
+  },
+  {
+   "date": "2018-04-06",
+   "model": 177.0814,
+   "EW": 219.3519,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 209.3908,
+   "QUAL": 197.8905
+  },
+  {
+   "date": "2018-04-13",
+   "model": 181.0154,
+   "EW": 222.9547,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 213.7685,
+   "QUAL": 201.1486
+  },
+  {
+   "date": "2018-04-20",
+   "model": 182.9364,
+   "EW": 224.1682,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 214.9456,
+   "QUAL": 199.6168
+  },
+  {
+   "date": "2018-04-27",
+   "model": 183.4359,
+   "EW": 224.8704,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 214.9052,
+   "QUAL": 199.714
+  },
+  {
+   "date": "2018-05-04",
+   "model": 181.3643,
+   "EW": 222.8204,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 214.47,
+   "QUAL": 200.3948
+  },
+  {
+   "date": "2018-05-11",
+   "model": 183.0603,
+   "EW": 226.4908,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 219.9764,
+   "QUAL": 204.9659
+  },
+  {
+   "date": "2018-05-18",
+   "model": 184.0205,
+   "EW": 227.4052,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 218.751,
+   "QUAL": 204.3093
+  },
+  {
+   "date": "2018-05-25",
+   "model": 187.5233,
+   "EW": 227.8499,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 219.4121,
+   "QUAL": 204.8442
+  },
+  {
+   "date": "2018-06-01",
+   "model": 186.7842,
+   "EW": 228.3092,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 220.5811,
+   "QUAL": 206.06
+  },
+  {
+   "date": "2018-06-08",
+   "model": 190.4533,
+   "EW": 232.584,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 224.2817,
+   "QUAL": 209.8772
+  },
+  {
+   "date": "2018-06-15",
+   "model": 192.163,
+   "EW": 233.7628,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 224.4303,
+   "QUAL": 209.3423
+  },
+  {
+   "date": "2018-06-22",
+   "model": 191.1486,
+   "EW": 231.5692,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 222.4947,
+   "QUAL": 206.2544
+  },
+  {
+   "date": "2018-06-29",
+   "model": 188.0932,
+   "EW": 228.4193,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 219.6927,
+   "QUAL": 203.8167
+  },
+  {
+   "date": "2018-07-06",
+   "model": 191.8303,
+   "EW": 232.2582,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 223.0455,
+   "QUAL": 206.9674
+  },
+  {
+   "date": "2018-07-13",
+   "model": 194.0791,
+   "EW": 234.9359,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 226.4225,
+   "QUAL": 209.8249
+  },
+  {
+   "date": "2018-07-20",
+   "model": 194.0578,
+   "EW": 235.0338,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 226.4954,
+   "QUAL": 209.8738
+  },
+  {
+   "date": "2018-07-27",
+   "model": 195.1421,
+   "EW": 236.5786,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 227.9045,
+   "QUAL": 211.388
+  },
+  {
+   "date": "2018-08-03",
+   "model": 195.7345,
+   "EW": 238.298,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 229.67,
+   "QUAL": 212.5359
+  },
+  {
+   "date": "2018-08-10",
+   "model": 196.9412,
+   "EW": 237.5107,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 229.3136,
+   "QUAL": 211.9741
+  },
+  {
+   "date": "2018-08-17",
+   "model": 198.6777,
+   "EW": 239.6313,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 230.8523,
+   "QUAL": 214.2701
+  },
+  {
+   "date": "2018-08-24",
+   "model": 201.4046,
+   "EW": 242.1694,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 232.8364,
+   "QUAL": 216.8346
+  },
+  {
+   "date": "2018-08-31",
+   "model": 203.2383,
+   "EW": 243.3147,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 235.104,
+   "QUAL": 219.2769
+  },
+  {
+   "date": "2018-09-07",
+   "model": 200.5135,
+   "EW": 241.9286,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 232.9093,
+   "QUAL": 218.0069
+  },
+  {
+   "date": "2018-09-14",
+   "model": 203.6998,
+   "EW": 245.6698,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 235.5656,
+   "QUAL": 220.7668
+  },
+  {
+   "date": "2018-09-15",
+   "model": 203.6998,
+   "EW": 245.6698,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 235.5656,
+   "QUAL": 220.7668
+  },
+  {
+   "date": "2018-09-21",
+   "model": 205.4656,
+   "EW": 247.5469,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 237.535,
+   "QUAL": 222.8916
+  },
+  {
+   "date": "2018-09-28",
+   "model": 203.1978,
+   "EW": 244.7079,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 236.5018,
+   "QUAL": 221.618
+  },
+  {
+   "date": "2018-10-05",
+   "model": 198.0075,
+   "EW": 240.8055,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 234.1426,
+   "QUAL": 218.9695
+  },
+  {
+   "date": "2018-10-12",
+   "model": 192.668,
+   "EW": 230.169,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 224.4864,
+   "QUAL": 209.1111
+  },
+  {
+   "date": "2018-10-19",
+   "model": 191.8572,
+   "EW": 229.4932,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 224.7304,
+   "QUAL": 208.032
+  },
+  {
+   "date": "2018-10-26",
+   "model": 184.5669,
+   "EW": 219.9216,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 215.8469,
+   "QUAL": 200.1845
+  },
+  {
+   "date": "2018-11-02",
+   "model": 191.9262,
+   "EW": 228.9553,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 221.1835,
+   "QUAL": 205.8739
+  },
+  {
+   "date": "2018-11-09",
+   "model": 191.8548,
+   "EW": 232.7387,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 225.9587,
+   "QUAL": 210.5335
+  },
+  {
+   "date": "2018-11-16",
+   "model": 189.7879,
+   "EW": 230.5683,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 222.6804,
+   "QUAL": 206.4625
+  },
+  {
+   "date": "2018-11-23",
+   "model": 184.0155,
+   "EW": 224.0424,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 214.1548,
+   "QUAL": 197.9284
+  },
+  {
+   "date": "2018-11-30",
+   "model": 191.9908,
+   "EW": 232.3521,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 224.2423,
+   "QUAL": 206.7323
+  },
+  {
+   "date": "2018-12-07",
+   "model": 183.1696,
+   "EW": 221.9114,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 214.4152,
+   "QUAL": 198.002
+  },
+  {
+   "date": "2018-12-14",
+   "model": 180.945,
+   "EW": 218.999,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 211.8933,
+   "QUAL": 195.4515
+  },
+  {
+   "date": "2018-12-21",
+   "model": 169.178,
+   "EW": 203.5317,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 196.9538,
+   "QUAL": 181.6027
+  },
+  {
+   "date": "2018-12-28",
+   "model": 173.9448,
+   "EW": 208.4438,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 202.7225,
+   "QUAL": 187.2724
+  },
+  {
+   "date": "2019-01-04",
+   "model": 176.3122,
+   "EW": 212.2163,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 206.5192,
+   "QUAL": 190.8714
+  },
+  {
+   "date": "2019-01-11",
+   "model": 181.884,
+   "EW": 220.0554,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 211.9115,
+   "QUAL": 195.5057
+  },
+  {
+   "date": "2019-01-18",
+   "model": 185.2995,
+   "EW": 225.117,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 218.032,
+   "QUAL": 200.855
+  },
+  {
+   "date": "2019-01-25",
+   "model": 186.8457,
+   "EW": 224.8154,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 217.4756,
+   "QUAL": 200.4606
+  },
+  {
+   "date": "2019-02-01",
+   "model": 189.9177,
+   "EW": 229.603,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 220.9777,
+   "QUAL": 205.7359
+  },
+  {
+   "date": "2019-02-08",
+   "model": 190.7943,
+   "EW": 230.9911,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 221.3132,
+   "QUAL": 206.5493
+  },
+  {
+   "date": "2019-02-15",
+   "model": 193.8322,
+   "EW": 237.1013,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 226.9591,
+   "QUAL": 212.0711
+  },
+  {
+   "date": "2019-02-22",
+   "model": 194.778,
+   "EW": 239.2237,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 228.4075,
+   "QUAL": 213.846
+  },
+  {
+   "date": "2019-03-01",
+   "model": 195.4623,
+   "EW": 239.6763,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 229.4548,
+   "QUAL": 215.3004
+  },
+  {
+   "date": "2019-03-08",
+   "model": 190.9815,
+   "EW": 233.4077,
+   "cash": 2.0251,
+   "n": 25,
+   "SPY": 224.5781,
+   "QUAL": 211.5781
+  },
+  {
+   "date": "2019-03-15",
+   "model": 193.8838,
+   "EW": 238.7284,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 231.1971,
+   "QUAL": 217.7654
+  },
+  {
+   "date": "2019-03-22",
+   "model": 187.8873,
+   "EW": 237.2867,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 229.5039,
+   "QUAL": 215.6215
+  },
+  {
+   "date": "2019-03-29",
+   "model": 191.0157,
+   "EW": 241.4794,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 232.1586,
+   "QUAL": 219.1607
+  },
+  {
+   "date": "2019-04-05",
+   "model": 196.1024,
+   "EW": 247.3784,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 237.1637,
+   "QUAL": 223.5167
+  },
+  {
+   "date": "2019-04-12",
+   "model": 196.173,
+   "EW": 248.2807,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 238.4704,
+   "QUAL": 225.6206
+  },
+  {
+   "date": "2019-04-19",
+   "model": 195.5383,
+   "EW": 246.9305,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 238.3553,
+   "QUAL": 225.076
+  },
+  {
+   "date": "2019-04-26",
+   "model": 195.9967,
+   "EW": 247.9112,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 241.1415,
+   "QUAL": 227.4272
+  },
+  {
+   "date": "2019-05-03",
+   "model": 197.405,
+   "EW": 248.6396,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 241.651,
+   "QUAL": 226.8828
+  },
+  {
+   "date": "2019-05-10",
+   "model": 191.9766,
+   "EW": 243.0564,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 236.7774,
+   "QUAL": 222.3287
+  },
+  {
+   "date": "2019-05-17",
+   "model": 188.3218,
+   "EW": 239.9638,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 234.92,
+   "QUAL": 220.918
+  },
+  {
+   "date": "2019-05-24",
+   "model": 186.8028,
+   "EW": 236.7971,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 232.4051,
+   "QUAL": 217.849
+  },
+  {
+   "date": "2019-05-31",
+   "model": 178.8358,
+   "EW": 230.2683,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 226.233,
+   "QUAL": 212.503
+  },
+  {
+   "date": "2019-06-07",
+   "model": 186.6506,
+   "EW": 242.3129,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 236.4076,
+   "QUAL": 222.8238
+  },
+  {
+   "date": "2019-06-14",
+   "model": 188.7924,
+   "EW": 243.6616,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 237.7308,
+   "QUAL": 223.6653
+  },
+  {
+   "date": "2019-06-21",
+   "model": 191.2145,
+   "EW": 248.9147,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 242.8016,
+   "QUAL": 228.7522
+  },
+  {
+   "date": "2019-06-28",
+   "model": 191.366,
+   "EW": 249.602,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 241.9756,
+   "QUAL": 227.5334
+  },
+  {
+   "date": "2019-07-05",
+   "model": 193.9463,
+   "EW": 252.5537,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 246.4848,
+   "QUAL": 231.7124
+  },
+  {
+   "date": "2019-07-12",
+   "model": 195.8117,
+   "EW": 253.8707,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 248.2935,
+   "QUAL": 233.0307
+  },
+  {
+   "date": "2019-07-19",
+   "model": 195.9339,
+   "EW": 251.1175,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 245.4195,
+   "QUAL": 230.1701
+  },
+  {
+   "date": "2019-07-26",
+   "model": 198.0522,
+   "EW": 254.5436,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 249.4166,
+   "QUAL": 234.0756
+  },
+  {
+   "date": "2019-08-02",
+   "model": 191.4382,
+   "EW": 246.0417,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 241.6619,
+   "QUAL": 226.4389
+  },
+  {
+   "date": "2019-08-09",
+   "model": 187.0719,
+   "EW": 244.6913,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 240.836,
+   "QUAL": 225.4936
+  },
+  {
+   "date": "2019-08-16",
+   "model": 185.6804,
+   "EW": 241.5981,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 238.5483,
+   "QUAL": 223.6777
+  },
+  {
+   "date": "2019-08-23",
+   "model": 185.0972,
+   "EW": 238.1648,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 235.2451,
+   "QUAL": 220.1702
+  },
+  {
+   "date": "2019-08-30",
+   "model": 191.4788,
+   "EW": 244.9463,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 241.5215,
+   "QUAL": 226.5632
+  },
+  {
+   "date": "2019-09-06",
+   "model": 195.7405,
+   "EW": 249.8399,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 246.1462,
+   "QUAL": 231.389
+  },
+  {
+   "date": "2019-09-13",
+   "model": 202.6569,
+   "EW": 254.452,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 248.6569,
+   "QUAL": 232.3094
+  },
+  {
+   "date": "2019-09-15",
+   "model": 202.6569,
+   "EW": 254.452,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 248.6569,
+   "QUAL": 232.3094
+  },
+  {
+   "date": "2019-09-20",
+   "model": 202.1581,
+   "EW": 252.4139,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 247.4738,
+   "QUAL": 230.6427
+  },
+  {
+   "date": "2019-09-27",
+   "model": 199.1729,
+   "EW": 250.1143,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 245.0843,
+   "QUAL": 229.3096
+  },
+  {
+   "date": "2019-10-04",
+   "model": 198.2755,
+   "EW": 248.0071,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 244.2131,
+   "QUAL": 229.2597
+  },
+  {
+   "date": "2019-10-11",
+   "model": 200.445,
+   "EW": 250.0832,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 245.8145,
+   "QUAL": 231.3326
+  },
+  {
+   "date": "2019-10-18",
+   "model": 200.1394,
+   "EW": 251.7377,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 247.2166,
+   "QUAL": 232.3065
+  },
+  {
+   "date": "2019-10-25",
+   "model": 207.7848,
+   "EW": 255.8561,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 250.2283,
+   "QUAL": 235.6031
+  },
+  {
+   "date": "2019-11-01",
+   "model": 209.6513,
+   "EW": 258.6242,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 253.995,
+   "QUAL": 238.2503
+  },
+  {
+   "date": "2019-11-08",
+   "model": 210.6415,
+   "EW": 260.8964,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 256.3181,
+   "QUAL": 240.2731
+  },
+  {
+   "date": "2019-11-15",
+   "model": 211.8956,
+   "EW": 262.9208,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 258.6826,
+   "QUAL": 243.3949
+  },
+  {
+   "date": "2019-11-22",
+   "model": 211.6609,
+   "EW": 261.5206,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 257.994,
+   "QUAL": 242.8704
+  },
+  {
+   "date": "2019-11-29",
+   "model": 213.301,
+   "EW": 263.7267,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 260.7734,
+   "QUAL": 246.3668
+  },
+  {
+   "date": "2019-12-06",
+   "model": 212.7287,
+   "EW": 264.3707,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 261.2381,
+   "QUAL": 247.2409
+  },
+  {
+   "date": "2019-12-13",
+   "model": 213.5976,
+   "EW": 266.6896,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 263.2707,
+   "QUAL": 249.014
+  },
+  {
+   "date": "2019-12-20",
+   "model": 219.4021,
+   "EW": 271.6012,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 267.4081,
+   "QUAL": 253.178
+  },
+  {
+   "date": "2019-12-27",
+   "model": 218.8401,
+   "EW": 272.0515,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 269.1841,
+   "QUAL": 254.1061
+  },
+  {
+   "date": "2020-01-03",
+   "model": 217.0608,
+   "EW": 271.0296,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 268.8089,
+   "QUAL": 253.9055
+  },
+  {
+   "date": "2020-01-10",
+   "model": 218.7092,
+   "EW": 272.7411,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 271.5602,
+   "QUAL": 256.9156
+  },
+  {
+   "date": "2020-01-17",
+   "model": 222.6113,
+   "EW": 278.551,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 276.7629,
+   "QUAL": 262.2838
+  },
+  {
+   "date": "2020-01-24",
+   "model": 221.7599,
+   "EW": 274.8718,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 274.1115,
+   "QUAL": 258.7719
+  },
+  {
+   "date": "2020-01-31",
+   "model": 214.0589,
+   "EW": 266.2617,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 268.2419,
+   "QUAL": 251.6228
+  },
+  {
+   "date": "2020-02-07",
+   "model": 222.8365,
+   "EW": 273.8886,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 276.9713,
+   "QUAL": 260.2017
+  },
+  {
+   "date": "2020-02-14",
+   "model": 227.177,
+   "EW": 278.5387,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 281.4735,
+   "QUAL": 263.3875
+  },
+  {
+   "date": "2020-02-21",
+   "model": 224.1477,
+   "EW": 276.0465,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 278.0384,
+   "QUAL": 260.2017
+  },
+  {
+   "date": "2020-02-28",
+   "model": 199.5481,
+   "EW": 243.8034,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 247.0064,
+   "QUAL": 230.6521
+  },
+  {
+   "date": "2020-03-06",
+   "model": 202.9001,
+   "EW": 243.883,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 248.0068,
+   "QUAL": 231.6555
+  },
+  {
+   "date": "2020-03-13",
+   "model": 182.7511,
+   "EW": 215.1193,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 224.5452,
+   "QUAL": 212.8672
+  },
+  {
+   "date": "2020-03-15",
+   "model": 182.7511,
+   "EW": 215.1193,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 224.5452,
+   "QUAL": 212.8672
+  },
+  {
+   "date": "2020-03-20",
+   "model": 154.1694,
+   "EW": 178.7963,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 191.8834,
+   "QUAL": 180.7591
+  },
+  {
+   "date": "2020-03-27",
+   "model": 172.2638,
+   "EW": 201.3209,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 212.531,
+   "QUAL": 200.4466
+  },
+  {
+   "date": "2020-04-03",
+   "model": 169.841,
+   "EW": 192.8808,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 208.1449,
+   "QUAL": 197.3698
+  },
+  {
+   "date": "2020-04-10",
+   "model": 192.0586,
+   "EW": 222.9302,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 233.3127,
+   "QUAL": 220.5215
+  },
+  {
+   "date": "2020-04-17",
+   "model": 193.9195,
+   "EW": 225.66,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 240.3909,
+   "QUAL": 225.4394
+  },
+  {
+   "date": "2020-04-24",
+   "model": 189.146,
+   "EW": 222.7168,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 237.3131,
+   "QUAL": 222.9678
+  },
+  {
+   "date": "2020-05-01",
+   "model": 190.6518,
+   "EW": 223.7525,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 237.1622,
+   "QUAL": 223.9767
+  },
+  {
+   "date": "2020-05-08",
+   "model": 197.5538,
+   "EW": 232.5395,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 245.2551,
+   "QUAL": 232.0217
+  },
+  {
+   "date": "2020-05-15",
+   "model": 190.0714,
+   "EW": 223.4004,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 240.0891,
+   "QUAL": 228.1631
+  },
+  {
+   "date": "2020-05-22",
+   "model": 201.042,
+   "EW": 234.6379,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 247.7711,
+   "QUAL": 235.2246
+  },
+  {
+   "date": "2020-05-29",
+   "model": 209.2846,
+   "EW": 244.7973,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 255.2183,
+   "QUAL": 242.3618
+  },
+  {
+   "date": "2020-06-05",
+   "model": 222.7817,
+   "EW": 264.5117,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 267.8149,
+   "QUAL": 253.5089
+  },
+  {
+   "date": "2020-06-12",
+   "model": 208.739,
+   "EW": 245.4203,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 255.1261,
+   "QUAL": 239.3607
+  },
+  {
+   "date": "2020-06-19",
+   "model": 210.2566,
+   "EW": 248.0993,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 259.9803,
+   "QUAL": 243.2971
+  },
+  {
+   "date": "2020-06-26",
+   "model": 200.03,
+   "EW": 238.7483,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 252.7446,
+   "QUAL": 235.6015
+  },
+  {
+   "date": "2020-07-03",
+   "model": 207.2593,
+   "EW": 248.3658,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 263.0044,
+   "QUAL": 245.6007
+  },
+  {
+   "date": "2020-07-10",
+   "model": 206.4879,
+   "EW": 247.9129,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 267.5193,
+   "QUAL": 248.284
+  },
+  {
+   "date": "2020-07-17",
+   "model": 212.8409,
+   "EW": 257.7535,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 270.9982,
+   "QUAL": 252.8406
+  },
+  {
+   "date": "2020-07-24",
+   "model": 209.7256,
+   "EW": 258.5044,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 270.2907,
+   "QUAL": 251.6509
+  },
+  {
+   "date": "2020-07-31",
+   "model": 211.9206,
+   "EW": 259.2101,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 275.0415,
+   "QUAL": 254.8405
+  },
+  {
+   "date": "2020-08-07",
+   "model": 217.6737,
+   "EW": 265.7076,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 281.8222,
+   "QUAL": 261.4222
+  },
+  {
+   "date": "2020-08-14",
+   "model": 220.0197,
+   "EW": 270.5052,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 283.7344,
+   "QUAL": 263.2449
+  },
+  {
+   "date": "2020-08-21",
+   "model": 216.02,
+   "EW": 267.4046,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 285.9582,
+   "QUAL": 264.7637
+  },
+  {
+   "date": "2020-08-28",
+   "model": 222.6476,
+   "EW": 275.036,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 295.3082,
+   "QUAL": 273.9529
+  },
+  {
+   "date": "2020-09-04",
+   "model": 219.0281,
+   "EW": 271.2838,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 288.5611,
+   "QUAL": 267.1432
+  },
+  {
+   "date": "2020-09-11",
+   "model": 212.6025,
+   "EW": 267.5089,
+   "cash": 2.645,
+   "n": 25,
+   "SPY": 281.3927,
+   "QUAL": 260.7894
+  },
+  {
+   "date": "2020-09-15",
+   "model": 217.0498,
+   "EW": 272.278,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 286.5394,
+   "QUAL": 265.6497
+  },
+  {
+   "date": "2020-09-18",
+   "model": 216.2708,
+   "EW": 269.2671,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 279.6353,
+   "QUAL": 260.4349
+  },
+  {
+   "date": "2020-09-25",
+   "model": 213.05,
+   "EW": 263.1216,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 278.0114,
+   "QUAL": 258.5394
+  },
+  {
+   "date": "2020-10-02",
+   "model": 217.9274,
+   "EW": 268.54,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 282.3331,
+   "QUAL": 263.0904
+  },
+  {
+   "date": "2020-10-09",
+   "model": 226.5734,
+   "EW": 280.8347,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 293.3358,
+   "QUAL": 273.5398
+  },
+  {
+   "date": "2020-10-16",
+   "model": 227.0611,
+   "EW": 280.7764,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 293.7078,
+   "QUAL": 273.1075
+  },
+  {
+   "date": "2020-10-23",
+   "model": 226.3054,
+   "EW": 282.2586,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 292.4308,
+   "QUAL": 273.4127
+  },
+  {
+   "date": "2020-10-30",
+   "model": 214.3166,
+   "EW": 265.9768,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 276.1593,
+   "QUAL": 256.9123
+  },
+  {
+   "date": "2020-11-06",
+   "model": 228.1644,
+   "EW": 283.8371,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 296.1351,
+   "QUAL": 275.65
+  },
+  {
+   "date": "2020-11-13",
+   "model": 232.5049,
+   "EW": 296.3612,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 302.85,
+   "QUAL": 283.5824
+  },
+  {
+   "date": "2020-11-20",
+   "model": 231.7505,
+   "EW": 297.5904,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 300.5074,
+   "QUAL": 280.8366
+  },
+  {
+   "date": "2020-11-27",
+   "model": 238.2924,
+   "EW": 306.3213,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 307.5606,
+   "QUAL": 286.9892
+  },
+  {
+   "date": "2020-12-04",
+   "model": 241.1279,
+   "EW": 312.9,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 312.7873,
+   "QUAL": 291.9724
+  },
+  {
+   "date": "2020-12-11",
+   "model": 237.876,
+   "EW": 309.7637,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 309.7848,
+   "QUAL": 289.6842
+  },
+  {
+   "date": "2020-12-18",
+   "model": 237.8469,
+   "EW": 312.5128,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 313.5515,
+   "QUAL": 292.8175
+  },
+  {
+   "date": "2020-12-25",
+   "model": 236.6339,
+   "EW": 310.6628,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 313.3986,
+   "QUAL": 292.052
+  },
+  {
+   "date": "2021-01-01",
+   "model": 240.1928,
+   "EW": 314.0902,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 317.5432,
+   "QUAL": 296.5173
+  },
+  {
+   "date": "2021-01-08",
+   "model": 249.4397,
+   "EW": 322.9043,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 323.8112,
+   "QUAL": 299.0944
+  },
+  {
+   "date": "2021-01-15",
+   "model": 251.3953,
+   "EW": 321.8787,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 319.089,
+   "QUAL": 293.9912
+  },
+  {
+   "date": "2021-01-22",
+   "model": 251.4131,
+   "EW": 322.6711,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 325.1871,
+   "QUAL": 297.7676
+  },
+  {
+   "date": "2021-01-29",
+   "model": 239.9193,
+   "EW": 310.3119,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 314.3073,
+   "QUAL": 288.1227
+  },
+  {
+   "date": "2021-02-05",
+   "model": 249.2575,
+   "EW": 325.2269,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 329.2893,
+   "QUAL": 301.1101
+  },
+  {
+   "date": "2021-02-12",
+   "model": 256.1272,
+   "EW": 331.7132,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 333.4765,
+   "QUAL": 305.6774
+  },
+  {
+   "date": "2021-02-19",
+   "model": 256.9077,
+   "EW": 332.1943,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 331.2597,
+   "QUAL": 303.6617
+  },
+  {
+   "date": "2021-02-26",
+   "model": 252.8972,
+   "EW": 328.4154,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 323.0469,
+   "QUAL": 297.3338
+  },
+  {
+   "date": "2021-03-05",
+   "model": 261.5858,
+   "EW": 335.133,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 325.8241,
+   "QUAL": 300.3446
+  },
+  {
+   "date": "2021-03-12",
+   "model": 269.5482,
+   "EW": 345.204,
+   "cash": 1.5903,
+   "n": 25,
+   "SPY": 334.6825,
+   "QUAL": 307.8973
+  },
+  {
+   "date": "2021-03-15",
+   "model": 272.0945,
+   "EW": 349.2215,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 336.6785,
+   "QUAL": 310.9847
+  },
+  {
+   "date": "2021-03-19",
+   "model": 274.0197,
+   "EW": 344.8144,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 331.8761,
+   "QUAL": 305.4478
+  },
+  {
+   "date": "2021-03-26",
+   "model": 280.8723,
+   "EW": 351.2468,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 337.4147,
+   "QUAL": 312.7295
+  },
+  {
+   "date": "2021-04-02",
+   "model": 282.1839,
+   "EW": 353.4369,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 341.3599,
+   "QUAL": 315.4977
+  },
+  {
+   "date": "2021-04-09",
+   "model": 287.4469,
+   "EW": 359.1058,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 350.6308,
+   "QUAL": 323.059
+  },
+  {
+   "date": "2021-04-16",
+   "model": 291.1392,
+   "EW": 364.3511,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 355.5474,
+   "QUAL": 327.0318
+  },
+  {
+   "date": "2021-04-23",
+   "model": 289.3937,
+   "EW": 365.9968,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 355.1043,
+   "QUAL": 326.955
+  },
+  {
+   "date": "2021-04-30",
+   "model": 292.2348,
+   "EW": 365.3366,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 355.5814,
+   "QUAL": 327.1344
+  },
+  {
+   "date": "2021-05-07",
+   "model": 305.5815,
+   "EW": 373.6445,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 359.6886,
+   "QUAL": 332.0043
+  },
+  {
+   "date": "2021-05-14",
+   "model": 301.2537,
+   "EW": 370.3369,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 354.9679,
+   "QUAL": 328.0059
+  },
+  {
+   "date": "2021-05-21",
+   "model": 297.7125,
+   "EW": 367.7687,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 353.5705,
+   "QUAL": 326.6218
+  },
+  {
+   "date": "2021-05-28",
+   "model": 300.7023,
+   "EW": 371.6476,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 357.9162,
+   "QUAL": 330.4408
+  },
+  {
+   "date": "2021-06-04",
+   "model": 300.226,
+   "EW": 373.9123,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 360.0976,
+   "QUAL": 333.6962
+  },
+  {
+   "date": "2021-06-11",
+   "model": 299.2188,
+   "EW": 374.3544,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 361.5546,
+   "QUAL": 335.5183
+  },
+  {
+   "date": "2021-06-18",
+   "model": 286.3947,
+   "EW": 362.2152,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 354.7101,
+   "QUAL": 328.886
+  },
+  {
+   "date": "2021-06-25",
+   "model": 294.1683,
+   "EW": 372.7589,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 364.7038,
+   "QUAL": 339.8627
+  },
+  {
+   "date": "2021-07-02",
+   "model": 298.0856,
+   "EW": 376.5689,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 370.782,
+   "QUAL": 346.6748
+  },
+  {
+   "date": "2021-07-09",
+   "model": 298.2251,
+   "EW": 376.6231,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 372.3208,
+   "QUAL": 347.7288
+  },
+  {
+   "date": "2021-07-16",
+   "model": 292.7389,
+   "EW": 369.5888,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 368.7475,
+   "QUAL": 345.2096
+  },
+  {
+   "date": "2021-07-23",
+   "model": 298.1184,
+   "EW": 376.6,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 376.0994,
+   "QUAL": 353.5384
+  },
+  {
+   "date": "2021-07-30",
+   "model": 299.5987,
+   "EW": 379.4234,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 374.8769,
+   "QUAL": 353.1013
+  },
+  {
+   "date": "2021-08-06",
+   "model": 300.5192,
+   "EW": 381.2514,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 378.2794,
+   "QUAL": 356.9573
+  },
+  {
+   "date": "2021-08-13",
+   "model": 307.2431,
+   "EW": 384.4454,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 381.2117,
+   "QUAL": 358.8853
+  },
+  {
+   "date": "2021-08-20",
+   "model": 301.8629,
+   "EW": 380.4446,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 379.0231,
+   "QUAL": 358.731
+  },
+  {
+   "date": "2021-08-27",
+   "model": 306.6366,
+   "EW": 386.6036,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 384.9135,
+   "QUAL": 362.9725
+  },
+  {
+   "date": "2021-09-03",
+   "model": 307.2715,
+   "EW": 388.0144,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 387.3327,
+   "QUAL": 363.4611
+  },
+  {
+   "date": "2021-09-10",
+   "model": 299.452,
+   "EW": 380.7816,
+   "cash": 5.9614,
+   "n": 25,
+   "SPY": 380.8013,
+   "QUAL": 356.8545
+  },
+  {
+   "date": "2021-09-15",
+   "model": 300.0362,
+   "EW": 381.9748,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 382.8873,
+   "QUAL": 357.1116
+  },
+  {
+   "date": "2021-09-17",
+   "model": 295.9694,
+   "EW": 377.9522,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 378.5564,
+   "QUAL": 352.7672
+  },
+  {
+   "date": "2021-09-24",
+   "model": 294.0239,
+   "EW": 380.5769,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 380.7092,
+   "QUAL": 352.659
+  },
+  {
+   "date": "2021-10-01",
+   "model": 285.7947,
+   "EW": 373.9998,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 372.4159,
+   "QUAL": 343.1187
+  },
+  {
+   "date": "2021-10-08",
+   "model": 286.5514,
+   "EW": 376.371,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 375.5206,
+   "QUAL": 345.4652
+  },
+  {
+   "date": "2021-10-15",
+   "model": 291.2349,
+   "EW": 382.8639,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 382.39,
+   "QUAL": 353.4068
+  },
+  {
+   "date": "2021-10-22",
+   "model": 295.2569,
+   "EW": 389.3891,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 388.6078,
+   "QUAL": 361.3486
+  },
+  {
+   "date": "2021-10-29",
+   "model": 296.9958,
+   "EW": 389.1987,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 393.8651,
+   "QUAL": 365.8609
+  },
+  {
+   "date": "2021-11-05",
+   "model": 301.3309,
+   "EW": 399.7897,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 401.8239,
+   "QUAL": 373.3641
+  },
+  {
+   "date": "2021-11-12",
+   "model": 306.6967,
+   "EW": 400.3544,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 400.7433,
+   "QUAL": 375.0145
+  },
+  {
+   "date": "2021-11-19",
+   "model": 302.8136,
+   "EW": 397.2087,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 402.1327,
+   "QUAL": 374.9887
+  },
+  {
+   "date": "2021-11-26",
+   "model": 298.6768,
+   "EW": 388.517,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 393.625,
+   "QUAL": 366.325
+  },
+  {
+   "date": "2021-12-03",
+   "model": 297.3626,
+   "EW": 384.311,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 388.8651,
+   "QUAL": 360.1882
+  },
+  {
+   "date": "2021-12-10",
+   "model": 304.4499,
+   "EW": 397.6736,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 403.7192,
+   "QUAL": 371.9462
+  },
+  {
+   "date": "2021-12-17",
+   "model": 302.9024,
+   "EW": 391.744,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 395.7824,
+   "QUAL": 364.6465
+  },
+  {
+   "date": "2021-12-24",
+   "model": 306.7632,
+   "EW": 400.2244,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 405.0171,
+   "QUAL": 372.0418
+  },
+  {
+   "date": "2021-12-31",
+   "model": 312.3156,
+   "EW": 406.9803,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 408.7695,
+   "QUAL": 376.386
+  },
+  {
+   "date": "2022-01-07",
+   "model": 306.6736,
+   "EW": 400.7272,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 401.1356,
+   "QUAL": 362.8105
+  },
+  {
+   "date": "2022-01-14",
+   "model": 306.7318,
+   "EW": 400.2281,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 399.9565,
+   "QUAL": 359.1904
+  },
+  {
+   "date": "2022-01-21",
+   "model": 290.4831,
+   "EW": 379.9503,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 376.943,
+   "QUAL": 339.3058
+  },
+  {
+   "date": "2022-01-28",
+   "model": 291.5372,
+   "EW": 379.3342,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 380.3598,
+   "QUAL": 343.4172
+  },
+  {
+   "date": "2022-02-04",
+   "model": 292.0979,
+   "EW": 383.7059,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 386.1691,
+   "QUAL": 344.9169
+  },
+  {
+   "date": "2022-02-11",
+   "model": 291.562,
+   "EW": 383.2957,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 379.0774,
+   "QUAL": 336.7718
+  },
+  {
+   "date": "2022-02-18",
+   "model": 289.1784,
+   "EW": 379.5119,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 373.7156,
+   "QUAL": 331.9105
+  },
+  {
+   "date": "2022-02-25",
+   "model": 291.3646,
+   "EW": 383.3683,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 376.7451,
+   "QUAL": 336.4874
+  },
+  {
+   "date": "2022-03-04",
+   "model": 295.741,
+   "EW": 382.3493,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 371.9427,
+   "QUAL": 333.2034
+  },
+  {
+   "date": "2022-03-11",
+   "model": 286.2897,
+   "EW": 371.8982,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 361.529,
+   "QUAL": 322.6276
+  },
+  {
+   "date": "2022-03-15",
+   "model": 288.8882,
+   "EW": 375.555,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 366.7789,
+   "QUAL": 326.377
+  },
+  {
+   "date": "2022-03-18",
+   "model": 303.1615,
+   "EW": 392.3123,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 383.7601,
+   "QUAL": 343.1586
+  },
+  {
+   "date": "2022-03-25",
+   "model": 306.8334,
+   "EW": 395.4145,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 390.8134,
+   "QUAL": 347.4492
+  },
+  {
+   "date": "2022-04-01",
+   "model": 301.3991,
+   "EW": 396.0675,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 391.012,
+   "QUAL": 349.6016
+  },
+  {
+   "date": "2022-04-08",
+   "model": 302.4643,
+   "EW": 392.575,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 386.3933,
+   "QUAL": 345.0375
+  },
+  {
+   "date": "2022-04-15",
+   "model": 302.6946,
+   "EW": 389.997,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 377.95,
+   "QUAL": 337.7763
+  },
+  {
+   "date": "2022-04-22",
+   "model": 296.2223,
+   "EW": 381.549,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 367.8061,
+   "QUAL": 328.8294
+  },
+  {
+   "date": "2022-04-29",
+   "model": 288.2212,
+   "EW": 370.645,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 355.6852,
+   "QUAL": 320.2197
+  },
+  {
+   "date": "2022-05-06",
+   "model": 291.8427,
+   "EW": 370.5627,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 355.1154,
+   "QUAL": 317.2115
+  },
+  {
+   "date": "2022-05-13",
+   "model": 288.2207,
+   "EW": 365.1886,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 346.8103,
+   "QUAL": 311.7656
+  },
+  {
+   "date": "2022-05-20",
+   "model": 277.7455,
+   "EW": 355.6301,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 336.3728,
+   "QUAL": 300.77
+  },
+  {
+   "date": "2022-05-27",
+   "model": 297.2037,
+   "EW": 378.2524,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 358.4996,
+   "QUAL": 322.4758
+  },
+  {
+   "date": "2022-06-03",
+   "model": 291.9761,
+   "EW": 373.6436,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 354.4247,
+   "QUAL": 318.3784
+  },
+  {
+   "date": "2022-06-10",
+   "model": 277.194,
+   "EW": 356.0898,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 336.5196,
+   "QUAL": 301.8581
+  },
+  {
+   "date": "2022-06-17",
+   "model": 256.5221,
+   "EW": 330.006,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 317.2163,
+   "QUAL": 282.6536
+  },
+  {
+   "date": "2022-06-24",
+   "model": 268.462,
+   "EW": 349.2379,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 338.2161,
+   "QUAL": 302.0142
+  },
+  {
+   "date": "2022-07-01",
+   "model": 263.4364,
+   "EW": 343.9375,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 330.5514,
+   "QUAL": 292.2819
+  },
+  {
+   "date": "2022-07-08",
+   "model": 268.2274,
+   "EW": 347.0783,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 336.9935,
+   "QUAL": 300.635
+  },
+  {
+   "date": "2022-07-15",
+   "model": 265.2019,
+   "EW": 344.2323,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 333.9242,
+   "QUAL": 297.9027
+  },
+  {
+   "date": "2022-07-22",
+   "model": 268.9568,
+   "EW": 355.2882,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 342.56,
+   "QUAL": 306.2298
+  },
+  {
+   "date": "2022-07-29",
+   "model": 278.9831,
+   "EW": 370.0947,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 357.2129,
+   "QUAL": 317.5235
+  },
+  {
+   "date": "2022-08-05",
+   "model": 279.6257,
+   "EW": 370.3564,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 358.4962,
+   "QUAL": 318.3042
+  },
+  {
+   "date": "2022-08-12",
+   "model": 290.0446,
+   "EW": 383.4294,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 370.314,
+   "QUAL": 327.3339
+  },
+  {
+   "date": "2022-08-19",
+   "model": 284.5857,
+   "EW": 378.7306,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 366.0135,
+   "QUAL": 322.78
+  },
+  {
+   "date": "2022-08-26",
+   "model": 274.1585,
+   "EW": 365.3996,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 351.4211,
+   "QUAL": 309.8469
+  },
+  {
+   "date": "2022-09-02",
+   "model": 267.3786,
+   "EW": 354.362,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 340.0889,
+   "QUAL": 298.7875
+  },
+  {
+   "date": "2022-09-09",
+   "model": 276.7296,
+   "EW": 368.6979,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 352.5396,
+   "QUAL": 311.4603
+  },
+  {
+   "date": "2022-09-15",
+   "model": 265.1525,
+   "EW": 354.3716,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 338.2507,
+   "QUAL": 295.2485
+  },
+  {
+   "date": "2022-09-16",
+   "model": 260.223,
+   "EW": 350.646,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 335.6703,
+   "QUAL": 293.0105
+  },
+  {
+   "date": "2022-09-23",
+   "model": 245.3971,
+   "EW": 332.0459,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 320.3389,
+   "QUAL": 279.1927
+  },
+  {
+   "date": "2022-09-30",
+   "model": 240.9187,
+   "EW": 323.3753,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 310.9625,
+   "QUAL": 271.818
+  },
+  {
+   "date": "2022-10-07",
+   "model": 250.109,
+   "EW": 331.2725,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 315.8466,
+   "QUAL": 277.0483
+  },
+  {
+   "date": "2022-10-14",
+   "model": 247.482,
+   "EW": 325.6119,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 311.3543,
+   "QUAL": 271.5042
+  },
+  {
+   "date": "2022-10-21",
+   "model": 259.6262,
+   "EW": 339.0133,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 325.8586,
+   "QUAL": 284.3706
+  },
+  {
+   "date": "2022-10-28",
+   "model": 265.2341,
+   "EW": 357.3907,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 338.6826,
+   "QUAL": 297.1326
+  },
+  {
+   "date": "2022-11-04",
+   "model": 267.5918,
+   "EW": 352.1697,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 327.652,
+   "QUAL": 288.0319
+  },
+  {
+   "date": "2022-11-11",
+   "model": 282.7858,
+   "EW": 373.6223,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 346.9446,
+   "QUAL": 309.8945
+  },
+  {
+   "date": "2022-11-18",
+   "model": 277.1899,
+   "EW": 370.5039,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 344.7855,
+   "QUAL": 307.0178
+  },
+  {
+   "date": "2022-11-25",
+   "model": 281.286,
+   "EW": 377.5444,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 350.2703,
+   "QUAL": 311.7512
+  },
+  {
+   "date": "2022-12-02",
+   "model": 284.7233,
+   "EW": 382.8163,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 354.2577,
+   "QUAL": 316.8769
+  },
+  {
+   "date": "2022-12-09",
+   "model": 275.1124,
+   "EW": 370.8656,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 342.3914,
+   "QUAL": 305.9195
+  },
+  {
+   "date": "2022-12-16",
+   "model": 271.1105,
+   "EW": 364.5179,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 335.2088,
+   "QUAL": 300.8337
+  },
+  {
+   "date": "2022-12-23",
+   "model": 273.2603,
+   "EW": 365.1675,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 334.894,
+   "QUAL": 300.4924
+  },
+  {
+   "date": "2022-12-30",
+   "model": 272.4414,
+   "EW": 364.7007,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 334.4742,
+   "QUAL": 299.232
+  },
+  {
+   "date": "2023-01-06",
+   "model": 283.6236,
+   "EW": 375.2299,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 339.4156,
+   "QUAL": 304.9561
+  },
+  {
+   "date": "2023-01-13",
+   "model": 290.4359,
+   "EW": 384.3964,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 348.529,
+   "QUAL": 313.4899
+  },
+  {
+   "date": "2023-01-20",
+   "model": 289.6421,
+   "EW": 379.5308,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 346.2375,
+   "QUAL": 311.9669
+  },
+  {
+   "date": "2023-01-27",
+   "model": 297.5274,
+   "EW": 386.6241,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 354.8087,
+   "QUAL": 319.6867
+  },
+  {
+   "date": "2023-02-03",
+   "model": 300.4311,
+   "EW": 393.0698,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 360.6423,
+   "QUAL": 327.5639
+  },
+  {
+   "date": "2023-02-10",
+   "model": 296.2754,
+   "EW": 387.0305,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 356.8728,
+   "QUAL": 321.3146
+  },
+  {
+   "date": "2023-02-17",
+   "model": 290.9596,
+   "EW": 388.2973,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 356.1905,
+   "QUAL": 319.923
+  },
+  {
+   "date": "2023-02-24",
+   "model": 285.2769,
+   "EW": 377.3213,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 346.6749,
+   "QUAL": 311.7043
+  },
+  {
+   "date": "2023-03-03",
+   "model": 293.2264,
+   "EW": 384.9114,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 353.5055,
+   "QUAL": 318.7939
+  },
+  {
+   "date": "2023-03-10",
+   "model": 277.0711,
+   "EW": 365.8095,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 337.5178,
+   "QUAL": 305.4025
+  },
+  {
+   "date": "2023-03-15",
+   "model": 271.6677,
+   "EW": 364.0915,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 340.4652,
+   "QUAL": 309.2361
+  },
+  {
+   "date": "2023-03-17",
+   "model": 272.0283,
+   "EW": 363.7795,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 342.3879,
+   "QUAL": 312.4133
+  },
+  {
+   "date": "2023-03-24",
+   "model": 278.3408,
+   "EW": 367.2462,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 347.4448,
+   "QUAL": 316.7958
+  },
+  {
+   "date": "2023-03-31",
+   "model": 290.0198,
+   "EW": 383.4222,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 359.4199,
+   "QUAL": 326.778
+  },
+  {
+   "date": "2023-04-07",
+   "model": 291.9233,
+   "EW": 378.5335,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 359.2444,
+   "QUAL": 325.6981
+  },
+  {
+   "date": "2023-04-14",
+   "model": 296.5522,
+   "EW": 383.2666,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 362.1152,
+   "QUAL": 329.2274
+  },
+  {
+   "date": "2023-04-21",
+   "model": 293.9669,
+   "EW": 383.3992,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 361.887,
+   "QUAL": 328.8587
+  },
+  {
+   "date": "2023-04-28",
+   "model": 294.2464,
+   "EW": 383.6672,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 365.1617,
+   "QUAL": 332.3616
+  },
+  {
+   "date": "2023-05-05",
+   "model": 288.4531,
+   "EW": 380.3703,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 362.2645,
+   "QUAL": 328.0159
+  },
+  {
+   "date": "2023-05-12",
+   "model": 284.3338,
+   "EW": 377.1161,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 361.3514,
+   "QUAL": 328.2528
+  },
+  {
+   "date": "2023-05-19",
+   "model": 286.1317,
+   "EW": 380.4716,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 367.5233,
+   "QUAL": 333.7576
+  },
+  {
+   "date": "2023-05-26",
+   "model": 284.3889,
+   "EW": 375.5447,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 368.7524,
+   "QUAL": 337.8664
+  },
+  {
+   "date": "2023-06-02",
+   "model": 287.8483,
+   "EW": 381.8877,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 375.6882,
+   "QUAL": 342.6072
+  },
+  {
+   "date": "2023-06-09",
+   "model": 289.7056,
+   "EW": 385.0857,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 377.4265,
+   "QUAL": 341.6456
+  },
+  {
+   "date": "2023-06-16",
+   "model": 296.4831,
+   "EW": 396.6987,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 387.2528,
+   "QUAL": 352.6613
+  },
+  {
+   "date": "2023-06-23",
+   "model": 290.5655,
+   "EW": 389.3389,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 381.7453,
+   "QUAL": 348.8309
+  },
+  {
+   "date": "2023-06-30",
+   "model": 297.5297,
+   "EW": 402.5993,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 390.619,
+   "QUAL": 356.2804
+  },
+  {
+   "date": "2023-07-07",
+   "model": 296.3403,
+   "EW": 398.071,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 386.4508,
+   "QUAL": 351.0499
+  },
+  {
+   "date": "2023-07-14",
+   "model": 303.646,
+   "EW": 407.6849,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 395.9062,
+   "QUAL": 362.5675
+  },
+  {
+   "date": "2023-07-21",
+   "model": 309.3308,
+   "EW": 411.3999,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 398.4617,
+   "QUAL": 364.3375
+  },
+  {
+   "date": "2023-07-28",
+   "model": 315.1557,
+   "EW": 412.8168,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 402.6386,
+   "QUAL": 369.6472
+  },
+  {
+   "date": "2023-08-04",
+   "model": 309.8561,
+   "EW": 403.3402,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 393.7296,
+   "QUAL": 361.2731
+  },
+  {
+   "date": "2023-08-11",
+   "model": 313.1475,
+   "EW": 403.2371,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 392.7074,
+   "QUAL": 359.7409
+  },
+  {
+   "date": "2023-08-18",
+   "model": 306.5975,
+   "EW": 393.3671,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 384.6444,
+   "QUAL": 356.254
+  },
+  {
+   "date": "2023-08-25",
+   "model": 306.5184,
+   "EW": 393.7523,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 387.7022,
+   "QUAL": 359.1598
+  },
+  {
+   "date": "2023-09-01",
+   "model": 313.23,
+   "EW": 402.7588,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 397.5893,
+   "QUAL": 368.9868
+  },
+  {
+   "date": "2023-09-08",
+   "model": 309.4315,
+   "EW": 394.7859,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 392.5929,
+   "QUAL": 363.0429
+  },
+  {
+   "date": "2023-09-15",
+   "model": 310.3297,
+   "EW": 392.7253,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 392.0764,
+   "QUAL": 359.4505
+  },
+  {
+   "date": "2023-09-22",
+   "model": 302.6678,
+   "EW": 382.3345,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 380.6246,
+   "QUAL": 350.2573
+  },
+  {
+   "date": "2023-09-29",
+   "model": 302.0664,
+   "EW": 380.0255,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 378.0247,
+   "QUAL": 349.4839
+  },
+  {
+   "date": "2023-10-06",
+   "model": 300.7518,
+   "EW": 375.6612,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 379.8464,
+   "QUAL": 353.7268
+  },
+  {
+   "date": "2023-10-13",
+   "model": 307.6921,
+   "EW": 375.5536,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 381.5797,
+   "QUAL": 357.3598
+  },
+  {
+   "date": "2023-10-20",
+   "model": 301.3229,
+   "EW": 367.8138,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 372.4624,
+   "QUAL": 348.6353
+  },
+  {
+   "date": "2023-10-27",
+   "model": 294.8711,
+   "EW": 358.5106,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 363.1683,
+   "QUAL": 338.5319
+  },
+  {
+   "date": "2023-11-03",
+   "model": 307.0166,
+   "EW": 377.8493,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 384.4006,
+   "QUAL": 357.9697
+  },
+  {
+   "date": "2023-11-10",
+   "model": 305.0117,
+   "EW": 376.9001,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 389.6357,
+   "QUAL": 365.4214
+  },
+  {
+   "date": "2023-11-17",
+   "model": 310.0919,
+   "EW": 389.1356,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 398.6379,
+   "QUAL": 370.9372
+  },
+  {
+   "date": "2023-11-24",
+   "model": 311.614,
+   "EW": 393.4574,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 402.6262,
+   "QUAL": 374.358
+  },
+  {
+   "date": "2023-12-01",
+   "model": 314.7314,
+   "EW": 401.6163,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 405.9866,
+   "QUAL": 376.3203
+  },
+  {
+   "date": "2023-12-08",
+   "model": 309.9788,
+   "EW": 401.5268,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 406.9593,
+   "QUAL": 377.9114
+  },
+  {
+   "date": "2023-12-15",
+   "model": 320.7145,
+   "EW": 416.4312,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 416.7157,
+   "QUAL": 387.9618
+  },
+  {
+   "date": "2023-12-22",
+   "model": 323.2215,
+   "EW": 419.8333,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 420.5515,
+   "QUAL": 390.2064
+  },
+  {
+   "date": "2023-12-29",
+   "model": 322.8409,
+   "EW": 421.8549,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 422.0254,
+   "QUAL": 391.6341
+  },
+  {
+   "date": "2024-01-05",
+   "model": 323.7596,
+   "EW": 414.8431,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 415.4639,
+   "QUAL": 385.2727
+  },
+  {
+   "date": "2024-01-12",
+   "model": 322.7734,
+   "EW": 416.9381,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 423.2418,
+   "QUAL": 394.9346
+  },
+  {
+   "date": "2024-01-19",
+   "model": 319.0269,
+   "EW": 417.22,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 428.3472,
+   "QUAL": 401.4023
+  },
+  {
+   "date": "2024-01-26",
+   "model": 323.9569,
+   "EW": 420.9273,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 432.769,
+   "QUAL": 402.8397
+  },
+  {
+   "date": "2024-02-02",
+   "model": 327.6967,
+   "EW": 424.8557,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 438.9309,
+   "QUAL": 410.6915
+  },
+  {
+   "date": "2024-02-09",
+   "model": 327.5723,
+   "EW": 427.584,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 445.013,
+   "QUAL": 419.5814
+  },
+  {
+   "date": "2024-02-16",
+   "model": 332.2431,
+   "EW": 429.7376,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 443.5125,
+   "QUAL": 417.7715
+  },
+  {
+   "date": "2024-02-23",
+   "model": 337.3119,
+   "EW": 435.6829,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 450.9175,
+   "QUAL": 426.5549
+  },
+  {
+   "date": "2024-03-01",
+   "model": 340.1305,
+   "EW": 441.8013,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 455.357,
+   "QUAL": 432.1975
+  },
+  {
+   "date": "2024-03-08",
+   "model": 341.3096,
+   "EW": 445.1183,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 454.3537,
+   "QUAL": 430.1481
+  },
+  {
+   "date": "2024-03-15",
+   "model": 340.4724,
+   "EW": 442.2029,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 454.082,
+   "QUAL": 429.802
+  },
+  {
+   "date": "2024-03-22",
+   "model": 345.5904,
+   "EW": 450.892,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 464.2176,
+   "QUAL": 439.0514
+  },
+  {
+   "date": "2024-03-29",
+   "model": 351.1809,
+   "EW": 457.4928,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 465.8744,
+   "QUAL": 438.4378
+  },
+  {
+   "date": "2024-04-05",
+   "model": 354.8896,
+   "EW": 449.6605,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 461.7416,
+   "QUAL": 433.6092
+  },
+  {
+   "date": "2024-04-12",
+   "model": 346.3659,
+   "EW": 438.5469,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 454.9905,
+   "QUAL": 427.2335
+  },
+  {
+   "date": "2024-04-19",
+   "model": 341.9875,
+   "EW": 431.0206,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 441.0162,
+   "QUAL": 412.3209
+  },
+  {
+   "date": "2024-04-26",
+   "model": 338.8166,
+   "EW": 438.8809,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 452.6837,
+   "QUAL": 424.299
+  },
+  {
+   "date": "2024-05-03",
+   "model": 336.8738,
+   "EW": 438.9392,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 455.3824,
+   "QUAL": 424.6724
+  },
+  {
+   "date": "2024-05-10",
+   "model": 342.3835,
+   "EW": 447.6132,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 463.8882,
+   "QUAL": 434.6764
+  },
+  {
+   "date": "2024-05-17",
+   "model": 341.2574,
+   "EW": 452.4793,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 471.5565,
+   "QUAL": 441.6124
+  },
+  {
+   "date": "2024-05-24",
+   "model": 334.3607,
+   "EW": 448.524,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 471.5478,
+   "QUAL": 444.2268
+  },
+  {
+   "date": "2024-05-31",
+   "model": 336.5059,
+   "EW": 447.3856,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 469.7041,
+   "QUAL": 442.1459
+  },
+  {
+   "date": "2024-06-07",
+   "model": 331.0353,
+   "EW": 444.8217,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 475.618,
+   "QUAL": 448.5752
+  },
+  {
+   "date": "2024-06-14",
+   "model": 329.1866,
+   "EW": 443.7386,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 483.4291,
+   "QUAL": 457.4597
+  },
+  {
+   "date": "2024-06-21",
+   "model": 333.7636,
+   "EW": 448.2298,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 486.5345,
+   "QUAL": 459.919
+  },
+  {
+   "date": "2024-06-28",
+   "model": 338.0286,
+   "EW": 445.5226,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 486.2752,
+   "QUAL": 456.4706
+  },
+  {
+   "date": "2024-07-05",
+   "model": 337.0333,
+   "EW": 443.7922,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 495.5859,
+   "QUAL": 463.5545
+  },
+  {
+   "date": "2024-07-12",
+   "model": 342.6583,
+   "EW": 456.0712,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 500.3663,
+   "QUAL": 465.9871
+  },
+  {
+   "date": "2024-07-19",
+   "model": 342.7067,
+   "EW": 454.08,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 490.5375,
+   "QUAL": 456.5241
+  },
+  {
+   "date": "2024-07-26",
+   "model": 342.7961,
+   "EW": 456.6761,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 486.472,
+   "QUAL": 452.7282
+  },
+  {
+   "date": "2024-08-02",
+   "model": 337.7665,
+   "EW": 448.8378,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 476.1606,
+   "QUAL": 447.8095
+  },
+  {
+   "date": "2024-08-09",
+   "model": 339.4061,
+   "EW": 448.2147,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 476.241,
+   "QUAL": 449.7877
+  },
+  {
+   "date": "2024-08-16",
+   "model": 342.9899,
+   "EW": 459.7563,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 495.291,
+   "QUAL": 466.8158
+  },
+  {
+   "date": "2024-08-23",
+   "model": 347.5448,
+   "EW": 468.9331,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 502.2783,
+   "QUAL": 474.1669
+  },
+  {
+   "date": "2024-08-30",
+   "model": 349.5553,
+   "EW": 472.2577,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 503.6633,
+   "QUAL": 475.2362
+  },
+  {
+   "date": "2024-09-06",
+   "model": 335.8074,
+   "EW": 456.5508,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 482.8263,
+   "QUAL": 456.2033
+  },
+  {
+   "date": "2024-09-13",
+   "model": 342.3755,
+   "EW": 469.76,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 502.1711,
+   "QUAL": 472.67
+  },
+  {
+   "date": "2024-09-15",
+   "model": 342.3755,
+   "EW": 469.76,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 502.1711,
+   "QUAL": 472.67
+  },
+  {
+   "date": "2024-09-20",
+   "model": 350.2751,
+   "EW": 477.2898,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 509.3042,
+   "QUAL": 476.8936
+  },
+  {
+   "date": "2024-09-27",
+   "model": 352.5677,
+   "EW": 485.6011,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 512.1902,
+   "QUAL": 479.1215
+  },
+  {
+   "date": "2024-10-04",
+   "model": 360.5516,
+   "EW": 483.1256,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 513.5435,
+   "QUAL": 480.5158
+  },
+  {
+   "date": "2024-10-11",
+   "model": 360.5466,
+   "EW": 486.9822,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 519.4589,
+   "QUAL": 486.4682
+  },
+  {
+   "date": "2024-10-18",
+   "model": 362.1691,
+   "EW": 489.8969,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 523.9492,
+   "QUAL": 489.1228
+  },
+  {
+   "date": "2024-10-25",
+   "model": 353.8025,
+   "EW": 479.0544,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 518.9749,
+   "QUAL": 481.9905
+  },
+  {
+   "date": "2024-11-01",
+   "model": 352.635,
+   "EW": 474.5802,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 511.8047,
+   "QUAL": 474.8315
+  },
+  {
+   "date": "2024-11-08",
+   "model": 365.8932,
+   "EW": 493.3292,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 536.1384,
+   "QUAL": 494.4854
+  },
+  {
+   "date": "2024-11-15",
+   "model": 358.4543,
+   "EW": 482.7417,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 524.9889,
+   "QUAL": 481.4543
+  },
+  {
+   "date": "2024-11-22",
+   "model": 365.803,
+   "EW": 495.5479,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 533.7365,
+   "QUAL": 490.0076
+  },
+  {
+   "date": "2024-11-29",
+   "model": 369.333,
+   "EW": 501.1701,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 540.0462,
+   "QUAL": 496.8181
+  },
+  {
+   "date": "2024-12-06",
+   "model": 367.6792,
+   "EW": 496.7368,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 544.7606,
+   "QUAL": 499.9552
+  },
+  {
+   "date": "2024-12-13",
+   "model": 361.0001,
+   "EW": 488.2049,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 541.534,
+   "QUAL": 493.252
+  },
+  {
+   "date": "2024-12-20",
+   "model": 346.7953,
+   "EW": 473.9576,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 531.612,
+   "QUAL": 482.5435
+  },
+  {
+   "date": "2024-12-27",
+   "model": 350.1159,
+   "EW": 475.2788,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 535.0832,
+   "QUAL": 485.4749
+  },
+  {
+   "date": "2025-01-03",
+   "model": 351.8938,
+   "EW": 473.8195,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 532.3314,
+   "QUAL": 482.194
+  },
+  {
+   "date": "2025-01-10",
+   "model": 353.5015,
+   "EW": 468.4313,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 522.0255,
+   "QUAL": 474.2604
+  },
+  {
+   "date": "2025-01-17",
+   "model": 363.4648,
+   "EW": 485.2308,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 537.3944,
+   "QUAL": 485.9321
+  },
+  {
+   "date": "2025-01-24",
+   "model": 364.2728,
+   "EW": 491.759,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 546.7379,
+   "QUAL": 495.1027
+  },
+  {
+   "date": "2025-01-31",
+   "model": 367.2167,
+   "EW": 488.5022,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 541.2073,
+   "QUAL": 493.1126
+  },
+  {
+   "date": "2025-02-07",
+   "model": 361.6209,
+   "EW": 484.6896,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 540.263,
+   "QUAL": 491.9023
+  },
+  {
+   "date": "2025-02-14",
+   "model": 365.9764,
+   "EW": 488.786,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 548.2937,
+   "QUAL": 497.8189
+  },
+  {
+   "date": "2025-02-21",
+   "model": 358.4224,
+   "EW": 483.405,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 539.5167,
+   "QUAL": 491.0686
+  },
+  {
+   "date": "2025-02-28",
+   "model": 357.2359,
+   "EW": 481.0888,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 534.3368,
+   "QUAL": 488.2987
+  },
+  {
+   "date": "2025-03-07",
+   "model": 346.8395,
+   "EW": 471.2029,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 517.9159,
+   "QUAL": 475.5513
+  },
+  {
+   "date": "2025-03-14",
+   "model": 341.0266,
+   "EW": 459.4107,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 506.1262,
+   "QUAL": 460.8945
+  },
+  {
+   "date": "2025-03-15",
+   "model": 341.0266,
+   "EW": 459.4107,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 506.1262,
+   "QUAL": 460.8945
+  },
+  {
+   "date": "2025-03-21",
+   "model": 340.7893,
+   "EW": 461.6653,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 508.704,
+   "QUAL": 462.531
+  },
+  {
+   "date": "2025-03-28",
+   "model": 339.5981,
+   "EW": 457.7961,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 501.1995,
+   "QUAL": 457.1672
+  },
+  {
+   "date": "2025-04-04",
+   "model": 307.1289,
+   "EW": 419.0617,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 455.7573,
+   "QUAL": 419.1081
+  },
+  {
+   "date": "2025-04-11",
+   "model": 317.563,
+   "EW": 432.9752,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 481.6083,
+   "QUAL": 440.5634
+  },
+  {
+   "date": "2025-04-18",
+   "model": 315.0483,
+   "EW": 433.3294,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 474.8163,
+   "QUAL": 435.1187
+  },
+  {
+   "date": "2025-04-25",
+   "model": 327.1965,
+   "EW": 447.7848,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 496.6716,
+   "QUAL": 452.0997
+  },
+  {
+   "date": "2025-05-02",
+   "model": 336.5568,
+   "EW": 458.7359,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 511.2117,
+   "QUAL": 464.3639
+  },
+  {
+   "date": "2025-05-09",
+   "model": 337.7468,
+   "EW": 460.2702,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 509.0288,
+   "QUAL": 460.6981
+  },
+  {
+   "date": "2025-05-16",
+   "model": 354.7959,
+   "EW": 482.4237,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 535.9622,
+   "QUAL": 482.8543
+  },
+  {
+   "date": "2025-05-23",
+   "model": 337.7824,
+   "EW": 468.1847,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 522.3511,
+   "QUAL": 469.0269
+  },
+  {
+   "date": "2025-05-30",
+   "model": 343.3397,
+   "EW": 472.9267,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 531.6236,
+   "QUAL": 477.2479
+  },
+  {
+   "date": "2025-06-06",
+   "model": 350.4325,
+   "EW": 479.3148,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 540.418,
+   "QUAL": 486.2505
+  },
+  {
+   "date": "2025-06-13",
+   "model": 349.9759,
+   "EW": 476.2899,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 538.4878,
+   "QUAL": 480.5363
+  },
+  {
+   "date": "2025-06-20",
+   "model": 346.8094,
+   "EW": 476.1011,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 537.6191,
+   "QUAL": 474.453
+  },
+  {
+   "date": "2025-06-27",
+   "model": 350.7911,
+   "EW": 487.2675,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 556.2821,
+   "QUAL": 490.5256
+  },
+  {
+   "date": "2025-07-04",
+   "model": 359.5438,
+   "EW": 499.4226,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 565.7177,
+   "QUAL": 499.6559
+  },
+  {
+   "date": "2025-07-11",
+   "model": 359.5161,
+   "EW": 497.4657,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 564.1616,
+   "QUAL": 496.6575
+  },
+  {
+   "date": "2025-07-18",
+   "model": 355.2257,
+   "EW": 496.1604,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 567.7441,
+   "QUAL": 497.1167
+  },
+  {
+   "date": "2025-07-25",
+   "model": 363.331,
+   "EW": 505.6367,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 576.3564,
+   "QUAL": 504.8424
+  },
+  {
+   "date": "2025-08-01",
+   "model": 354.0612,
+   "EW": 490.7173,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 562.4427,
+   "QUAL": 492.5246
+  },
+  {
+   "date": "2025-08-08",
+   "model": 356.8619,
+   "EW": 495.9015,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 576.4289,
+   "QUAL": 501.4928
+  },
+  {
+   "date": "2025-08-15",
+   "model": 366.5551,
+   "EW": 503.1545,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 582.092,
+   "QUAL": 508.138
+  },
+  {
+   "date": "2025-08-22",
+   "model": 373.3061,
+   "EW": 511.551,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 583.7836,
+   "QUAL": 511.5416
+  },
+  {
+   "date": "2025-08-29",
+   "model": 372.2907,
+   "EW": 508.3346,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 583.5484,
+   "QUAL": 510.407
+  },
+  {
+   "date": "2025-09-05",
+   "model": 371.239,
+   "EW": 509.6617,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 585.5295,
+   "QUAL": 511.1364
+  },
+  {
+   "date": "2025-09-12",
+   "model": 369.0208,
+   "EW": 510.0768,
+   "cash": -0.0,
+   "n": 25,
+   "SPY": 594.73,
+   "QUAL": 515.4314
+  },
+  {
+   "date": "2025-09-15",
+   "model": 368.8122,
+   "EW": 509.7897,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 597.8962,
+   "QUAL": 517.1332
+  },
+  {
+   "date": "2025-09-19",
+   "model": 371.1949,
+   "EW": 511.569,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 602.0849,
+   "QUAL": 521.8423
+  },
+  {
+   "date": "2025-09-26",
+   "model": 375.338,
+   "EW": 512.2166,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 600.3794,
+   "QUAL": 521.5444
+  },
+  {
+   "date": "2025-10-03",
+   "model": 374.9351,
+   "EW": 520.6071,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 607.0834,
+   "QUAL": 532.0241
+  },
+  {
+   "date": "2025-10-10",
+   "model": 363.0165,
+   "EW": 503.7993,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 592.3964,
+   "QUAL": 517.2388
+  },
+  {
+   "date": "2025-10-17",
+   "model": 370.5304,
+   "EW": 513.9075,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 602.7108,
+   "QUAL": 523.8733
+  },
+  {
+   "date": "2025-10-24",
+   "model": 378.8008,
+   "EW": 522.3537,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 614.3769,
+   "QUAL": 533.0801
+  },
+  {
+   "date": "2025-10-31",
+   "model": 371.3015,
+   "EW": 515.1748,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 618.7404,
+   "QUAL": 531.5637
+  },
+  {
+   "date": "2025-11-07",
+   "model": 372.7373,
+   "EW": 512.4317,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 608.6799,
+   "QUAL": 523.1962
+  },
+  {
+   "date": "2025-11-14",
+   "model": 376.399,
+   "EW": 512.5132,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 609.5508,
+   "QUAL": 526.3645
+  },
+  {
+   "date": "2025-11-21",
+   "model": 367.1245,
+   "EW": 507.9877,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 597.8484,
+   "QUAL": 519.8655
+  },
+  {
+   "date": "2025-11-28",
+   "model": 380.8838,
+   "EW": 524.6073,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 619.947,
+   "QUAL": 536.3838
+  },
+  {
+   "date": "2025-12-05",
+   "model": 388.7081,
+   "EW": 526.2939,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 622.0335,
+   "QUAL": 540.9331
+  },
+  {
+   "date": "2025-12-12",
+   "model": 388.8561,
+   "EW": 528.4252,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 618.4683,
+   "QUAL": 540.2561
+  },
+  {
+   "date": "2025-12-19",
+   "model": 390.787,
+   "EW": 526.7136,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 619.2313,
+   "QUAL": 540.0944
+  },
+  {
+   "date": "2025-12-26",
+   "model": 394.6791,
+   "EW": 530.7992,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 628.075,
+   "QUAL": 546.0429
+  },
+  {
+   "date": "2026-01-02",
+   "model": 400.3868,
+   "EW": 529.2855,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 621.5786,
+   "QUAL": 541.045
+  },
+  {
+   "date": "2026-01-09",
+   "model": 406.3777,
+   "EW": 543.8394,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 631.496,
+   "QUAL": 554.3002
+  },
+  {
+   "date": "2026-01-16",
+   "model": 406.407,
+   "EW": 548.6552,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 629.3033,
+   "QUAL": 552.2359
+  },
+  {
+   "date": "2026-01-23",
+   "model": 413.8611,
+   "EW": 550.2446,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 627.0923,
+   "QUAL": 550.5246
+  },
+  {
+   "date": "2026-01-30",
+   "model": 417.4719,
+   "EW": 547.4097,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 629.5853,
+   "QUAL": 549.8185
+  },
+  {
+   "date": "2026-02-06",
+   "model": 422.3022,
+   "EW": 562.8,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 628.3571,
+   "QUAL": 553.1322
+  },
+  {
+   "date": "2026-02-13",
+   "model": 426.6791,
+   "EW": 567.7609,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 620.2867,
+   "QUAL": 547.9986
+  },
+  {
+   "date": "2026-02-20",
+   "model": 435.0523,
+   "EW": 570.3577,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 627.2743,
+   "QUAL": 555.1694
+  },
+  {
+   "date": "2026-02-27",
+   "model": 434.871,
+   "EW": 573.8456,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 624.1444,
+   "QUAL": 556.446
+  },
+  {
+   "date": "2026-03-06",
+   "model": 427.5717,
+   "EW": 552.1805,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 611.7615,
+   "QUAL": 539.6054
+  },
+  {
+   "date": "2026-03-13",
+   "model": 426.9022,
+   "EW": 541.0836,
+   "cash": 2.4639,
+   "n": 25,
+   "SPY": 602.5811,
+   "QUAL": 530.0715
+  },
+  {
+   "date": "2026-03-15",
+   "model": 426.9022,
+   "EW": 541.0836,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 602.5811,
+   "QUAL": 530.0715
+  },
+  {
+   "date": "2026-03-20",
+   "model": 423.8197,
+   "EW": 531.0827,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 591.7096,
+   "QUAL": 522.3303
+  },
+  {
+   "date": "2026-03-27",
+   "model": 422.312,
+   "EW": 529.3523,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 578.4991,
+   "QUAL": 509.8362
+  },
+  {
+   "date": "2026-04-03",
+   "model": 426.0309,
+   "EW": 540.2055,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 598.3332,
+   "QUAL": 525.7873
+  },
+  {
+   "date": "2026-04-10",
+   "model": 427.5131,
+   "EW": 550.0283,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 619.8915,
+   "QUAL": 542.9633
+  },
+  {
+   "date": "2026-04-17",
+   "model": 432.2304,
+   "EW": 566.3443,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 647.8818,
+   "QUAL": 563.2424
+  },
+  {
+   "date": "2026-04-24",
+   "model": 439.488,
+   "EW": 565.5063,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 651.3486,
+   "QUAL": 564.549
+  },
+  {
+   "date": "2026-05-01",
+   "model": 445.7871,
+   "EW": 566.7136,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 657.4703,
+   "QUAL": 563.8957
+  },
+  {
+   "date": "2026-05-08",
+   "model": 453.7519,
+   "EW": 572.5258,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 672.9525,
+   "QUAL": 572.7967
+  },
+  {
+   "date": "2026-05-15",
+   "model": 457.7447,
+   "EW": 563.9382,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 674.3667,
+   "QUAL": 572.8511
+  },
+  {
+   "date": "2026-05-22",
+   "model": 466.1295,
+   "EW": 579.4556,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 680.2695,
+   "QUAL": 583.5488
+  },
+  {
+   "date": "2026-05-29",
+   "model": 481.5575,
+   "EW": 588.5604,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 690.1591,
+   "QUAL": 586.5702
+  },
+  {
+   "date": "2026-06-05",
+   "model": 467.1642,
+   "EW": 583.324,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 672.8887,
+   "QUAL": 580.1734
+  },
+  {
+   "date": "2026-06-12",
+   "model": 473.0856,
+   "EW": 594.0402,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 676.7205,
+   "QUAL": 590.4355
+  },
+  {
+   "date": "2026-06-19",
+   "model": 472.0425,
+   "EW": 591.2705,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 683.0281,
+   "QUAL": 588.7067
+  },
+  {
+   "date": "2026-06-26",
+   "model": 475.1186,
+   "EW": 598.3564,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 666.7926,
+   "QUAL": 582.6257
+  },
+  {
+   "date": "2026-07-03",
+   "model": 464.7586,
+   "EW": 600.3583,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 681.2354,
+   "QUAL": 595.6329
+  },
+  {
+   "date": "2026-07-10",
+   "model": 472.9846,
+   "EW": 599.9723,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 690.5377,
+   "QUAL": 599.0688
+  },
+  {
+   "date": "2026-07-17",
+   "model": 467.448,
+   "EW": 592.1464,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 679.8724,
+   "QUAL": 594.1059
+  },
+  {
+   "date": "2026-07-24",
+   "model": 474.6281,
+   "EW": 593.3088,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 675.8845,
+   "QUAL": 591.2154
+  },
+  {
+   "date": "2026-07-31",
+   "model": 464.6735,
+   "EW": 596.6299,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 683.2934,
+   "QUAL": 598.0599
+  },
+  {
+   "date": "2026-08-07",
+   "model": 474.6361,
+   "EW": 613.1231,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 707.2854,
+   "QUAL": 615.4301
+  },
+  {
+   "date": "2026-08-14",
+   "model": 488.7636,
+   "EW": 622.157,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 710.1027,
+   "QUAL": 615.8391
+  },
+  {
+   "date": "2026-08-21",
+   "model": 494.7312,
+   "EW": 616.9757,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 700.3887,
+   "QUAL": 608.6947
+  },
+  {
+   "date": "2026-08-28",
+   "model": 487.886,
+   "EW": 613.726,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 703.709,
+   "QUAL": 609.7854
+  },
+  {
+   "date": "2026-09-04",
+   "model": 500.5144,
+   "EW": 609.3568,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 704.4774,
+   "QUAL": 606.9495
+  },
+  {
+   "date": "2026-09-11",
+   "model": 498.5476,
+   "EW": 600.7157,
+   "cash": 1.0954,
+   "n": 25,
+   "SPY": 699.0807,
+   "QUAL": 600.4595
+  },
+  {
+   "date": "2026-09-15",
+   "model": 501.5379,
+   "EW": 597.6511,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 692.7695,
+   "QUAL": 597.5986
+  },
+  {
+   "date": "2026-09-18",
+   "model": 494.7253,
+   "EW": 594.6782,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 698.4326,
+   "QUAL": 598.9649
+  },
+  {
+   "date": "2026-09-25",
+   "model": 498.438,
+   "EW": 595.7801,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 707.2904,
+   "QUAL": 611.0164
+  },
+  {
+   "date": "2026-10-02",
+   "model": 495.7712,
+   "EW": 594.213,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 705.7224,
+   "QUAL": 613.4486
+  },
+  {
+   "date": "2026-10-09",
+   "model": 498.5635,
+   "EW": 602.8662,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 713.9108,
+   "QUAL": 620.663
+  },
+  {
+   "date": "2026-10-16",
+   "model": 498.3428,
+   "EW": 604.1477,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 699.8631,
+   "QUAL": 614.6783
+  },
+  {
+   "date": "2026-10-23",
+   "model": 503.4318,
+   "EW": 609.7674,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 696.8555,
+   "QUAL": 608.9122
+  },
+  {
+   "date": "2026-10-30",
+   "model": 504.1128,
+   "EW": 615.6211,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 692.9584,
+   "QUAL": 608.0104
+  },
+  {
+   "date": "2026-11-06",
+   "model": 475.3689,
+   "EW": 605.713,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 674.2251,
+   "QUAL": 599.3476
+  },
+  {
+   "date": "2026-11-13",
+   "model": 496.3676,
+   "EW": 620.8337,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 691.7206,
+   "QUAL": 612.3555
+  },
+  {
+   "date": "2026-11-20",
+   "model": 449.1343,
+   "EW": 581.1626,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 632.5222,
+   "QUAL": 566.9917
+  },
+  {
+   "date": "2026-11-27",
+   "model": 474.9841,
+   "EW": 612.058,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 667.834,
+   "QUAL": 597.5986
+  },
+  {
+   "date": "2026-12-04",
+   "model": 477.8525,
+   "EW": 619.683,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 667.6139,
+   "QUAL": 592.0238
+  },
+  {
+   "date": "2026-12-11",
+   "model": 464.164,
+   "EW": 598.3492,
+   "cash": 0.0,
+   "n": 25,
+   "SPY": 646.7166,
+   "QUAL": 574.5342
+  }
+ ]
+}
