@@ -1,0 +1,62 @@
+name: Apply code update
+
+# Applies the patch files uploaded to patches/ through the GitHub website (plain .diff, or
+# .diff.gz.b64 for large ones), runs the tests and commits the result. Run it by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Commit message
+        required: true
+        default: Code update
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-update   # never at the same time as the weekly job, so their commits don't clash
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: python -m pip install -r requirements.txt
+
+      - name: Apply
+        run: |
+          shopt -s nullglob
+          found=0
+          for p in patches/*.diff patches/*.diff.gz.b64; do
+            found=1
+            case "$p" in
+              *.b64) base64 -d "$p" | gunzip > "$RUNNER_TEMP/patch.diff" ;;
+              *) cp "$p" "$RUNNER_TEMP/patch.diff" ;;
+            esac
+            git apply --check "$RUNNER_TEMP/patch.diff"
+            git apply "$RUNNER_TEMP/patch.diff"
+            git rm -q "$p"
+          done
+          if [ "$found" != 1 ]; then echo "No patch in patches/"; exit 1; fi
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Commit
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "$MESSAGE"
+          git pull --rebase
+          git push
