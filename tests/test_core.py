@@ -296,3 +296,17 @@ def test_price_fetch_parses_multiindex_and_retries_missing():
     assert px.last_date("BBB") == dt.date(2026, 12, 11)
     assert px.adj_on_or_before("AAA", dt.date(2026, 12, 10)) == pytest.approx(9.9)
     assert calls == [["AAA", "BBB"], ["BBB"]]
+
+
+def test_missing_items_come_with_diagnostic_notes():
+    gaap = section(
+        NetIncomeLoss=[fact("2025-10-01", "2026-09-30", 50, "10-K")],
+        Revenues=[fact("2025-10-01", "2026-09-30", 900, "10-K")],
+        CostsAndExpenses=[fact("2025-10-01", "2026-09-30", 800, "10-K")],
+        Assets=[fact(None, "2026-09-30", 1000)],
+        StockholdersEquity=[fact(None, "2026-09-30", 400)],
+        LongTermDebt=[fact(None, "2025-09-30", 300)])
+    m = sec.company_metrics({"facts": {"us-gaap": gaap}}, TODAY)
+    assert "gross profit" in m["missing"] and "debt" in m["missing"]
+    assert "CostsAndExpenses" in m["notes"]["gross profit"] and "Revenues" in m["notes"]["gross profit"]
+    assert "LongTermDebt" in m["notes"]["debt"] and "2025-09-30" in m["notes"]["debt"]
