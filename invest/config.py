@@ -1,20 +1,22 @@
 """
-Fixed rules of the Investment quality portfolio (version 1.0, frozen 2026-12-13).
+Fixed rules of the Investment quality portfolio (version 1.1, 2026-12-13).
 
 These values were chosen from published research before any data was looked at and are not tuned.
 Changing any of them is a new version of the strategy: bump RULES_VERSION and record why in RULES.md.
+Version 1.1 measures profitability with operating cash flow instead of gross profit, because SEC
+filings do not report gross profit for about a quarter of the universe (see RULES.md).
 """
 
-RULES_VERSION = "1.0 (frozen 2026-12-13)"
+RULES_VERSION = "1.1 (2026-12-13)"
 
-# Universe: current S&P 500 members, minus sectors where gross profit has no meaning.
+# Universe: current S&P 500 members, minus sectors whose cash-flow and debt figures are not comparable.
 EXCLUDED_SECTORS = {"Financials", "Real Estate"}
 
 # Quality gate (every check must pass, from the latest filings).
-GP_TOP_FRACTION = 0.40      # gross profit / total assets in the top 40% of its sector
+PROFIT_TOP_FRACTION = 0.40  # operating cash flow / total assets in the top 40% of its sector
 DEBT_WORST_FRACTION = 0.20  # debt / total assets not in the worst (highest) 20% of its sector
 
-# Ranking: 50% gross profitability + 50% book-to-market, each as a percentile within its sector.
+# Ranking: 50% cash profitability + 50% book-to-market, each as a percentile within its sector.
 BUY_PERCENTILE = 80.0       # buy only stocks in the top 20% of the whole ranking ...
 KEEP_PERCENTILE = 50.0      # ... and keep them while they stay in the top 50% and pass the gate
 
@@ -37,6 +39,8 @@ MAX_FILING_AGE_DAYS = 200        # latest reported period must end within this m
 MAX_FETCH_FAILURE_SHARE = 0.05   # abort a review if more than 5% of SEC or price requests fail
 MIN_SCORED_SHARE = 0.70          # abort if fewer than 70% of the universe can be scored
 MIN_UNIVERSE_SIZE = 480          # sanity check on the S&P 500 list
+DEBT_LOOKBACK_DAYS = 400         # borrowings tagged within this window count as current evidence of debt
+DEBT_FREE_MAX_NONEQUITY = 0.70   # treat "no borrowings tagged" as debt-free only if equity >= 30% of assets
 
 # Benchmarks the model portfolio is tracked against.
 BENCHMARKS = ("SPY", "QUAL")
