@@ -57,14 +57,3 @@ jobs:
             git commit -m "Portfolio data $(date -u +%F)"
             git push
           fi
-
-      - name: Deploy site
-        if: always() && steps.update.conclusion != 'skipped'
-        env:
-          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        run: |
-          if [ -n "$DEPLOY_HOOK" ]; then
-            curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null && echo "Vercel deploy triggered."
-          else
-            echo "VERCEL_DEPLOY_HOOK is not set; relying on Vercel's Git integration."
-          fi
