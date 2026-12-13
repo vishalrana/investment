@@ -1,0 +1,44 @@
+"""
+Fixed rules of the Investment quality portfolio (version 1.0, frozen 2026-12-13).
+
+These values were chosen from published research before any data was looked at and are not tuned.
+Changing any of them is a new version of the strategy: bump RULES_VERSION and record why in RULES.md.
+"""
+
+RULES_VERSION = "1.0 (frozen 2026-12-13)"
+
+# Universe: current S&P 500 members, minus sectors where gross profit has no meaning.
+EXCLUDED_SECTORS = {"Financials", "Real Estate"}
+
+# Quality gate (every check must pass, from the latest filings).
+GP_TOP_FRACTION = 0.40      # gross profit / total assets in the top 40% of its sector
+DEBT_WORST_FRACTION = 0.20  # debt / total assets not in the worst (highest) 20% of its sector
+
+# Ranking: 50% gross profitability + 50% book-to-market, each as a percentile within its sector.
+BUY_PERCENTILE = 80.0       # buy only stocks in the top 20% of the whole ranking ...
+KEEP_PERCENTILE = 50.0      # ... and keep them while they stay in the top 50% and pass the gate
+
+# Portfolio.
+PORTFOLIO_SIZE = 25
+MAX_PER_SECTOR = 5
+
+# Reviews twice a year, after the main filing seasons.
+REVIEW_DATES = ((3, 15), (9, 15))   # (month, day)
+
+# India: gains on US shares are long-term only when held for MORE than 24 months.
+LONG_TERM_MONTHS = 24
+
+# Hard events checked weekly between reviews (SEC Form 8-K item numbers).
+SELL_EVENT_ITEMS = {"1.03": "Bankruptcy or receivership"}
+ALERT_EVENT_ITEMS = {"4.02": "Earlier financial statements can no longer be relied on"}
+
+# Data quality: fail closed instead of publishing a review built on gaps.
+MAX_FILING_AGE_DAYS = 200        # latest reported period must end within this many days
+MAX_FETCH_FAILURE_SHARE = 0.05   # abort a review if more than 5% of SEC or price requests fail
+MIN_SCORED_SHARE = 0.70          # abort if fewer than 70% of the universe can be scored
+MIN_UNIVERSE_SIZE = 480          # sanity check on the S&P 500 list
+
+# Benchmarks the model portfolio is tracked against.
+BENCHMARKS = ("SPY", "QUAL")
+
+STARTING_VALUE = 100.0
