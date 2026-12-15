@@ -66,6 +66,12 @@ BORROWING_TAGS = DEBT_TAGS + TOTAL_DEBT_TAGS + OTHER_DEBT_TAGS
 SHARE_COUNT_TAGS = ("WeightedAverageNumberOfDilutedSharesOutstanding",
                     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
                     "WeightedAverageNumberOfSharesOutstandingBasic")
+# Rules 2.0: operating income for EBIT / EV, and cash for enterprise value.
+EBIT_TAGS = ("OperatingIncomeLoss",)
+CASH_TAGS = ("CashAndCashEquivalentsAtCarryingValue",
+             "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "Cash")
+SHORT_INVESTMENT_TAGS = ("ShortTermInvestments", "MarketableSecuritiesCurrent",
+                         "AvailableForSaleSecuritiesDebtSecuritiesCurrent")
 
 
 class FetchError(RuntimeError):
@@ -307,9 +313,13 @@ def balance_sheet(gaap: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
     D = max(assets)
     if (today - D).days > config.MAX_FILING_AGE_DAYS:
         return {"status": "stale", "date": D.isoformat()}
-    inst = {t: _instants(gaap, t) for t in EQUITY_TAGS + BORROWING_TAGS + LEASE_TAGS}
+    inst = {t: _instants(gaap, t) for t in EQUITY_TAGS + BORROWING_TAGS + LEASE_TAGS + CASH_TAGS
+            + SHORT_INVESTMENT_TAGS}
     equity = next((inst[t][D] for t in EQUITY_TAGS if D in inst[t]), None)
     equity_total = next((inst[t][D] for t in TOTAL_EQUITY_TAGS if D in inst[t]), None)
+    cash = next((inst[t][D] for t in CASH_TAGS if D in inst[t]), None)
+    short_inv = next((inst[t][D] for t in SHORT_INVESTMENT_TAGS if D in inst[t]), None)
+    cash_total = None if cash is None and short_inv is None else (cash or 0.0) + (short_inv or 0.0)
 
     debt, debt_date, basis = _borrowings_at(inst, D), D, "latest balance sheet"
     if debt is None:
@@ -326,7 +336,7 @@ def balance_sheet(gaap: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
     base = assets[debt_date]
     return {"status": "ok", "date": D.isoformat(), "assets": assets[D], "equity": equity, "debt": debt,
             "debt_date": debt_date.isoformat() if debt is not None else None, "debt_basis": basis,
-            "da": debt / base if (debt is not None and base > 0) else None}
+            "da": debt / base if (debt is not None and base > 0) else None, "cash": cash_total}
 
 
 def shares_outstanding(company_facts: Dict[str, Any], today: dt.date) -> Tuple[Optional[float], str]:
@@ -358,11 +368,47 @@ def shares_outstanding(company_facts: Dict[str, Any], today: dt.date) -> Tuple[O
     return None, "missing"
 
 
+def cover_share_counts(company_facts: Dict[str, Any]) -> List[Tuple[dt.date, float, str]]:
+    """Cover-page share counts, one per filing: (count date, all classes summed, filed date), oldest first.
+    Cover counts are never restated, so counts from different years are comparable after splits."""
+    dei = (company_facts.get("facts") or {}).get("dei") or {}
+    items = (((dei.get("EntityCommonStockSharesOutstanding") or {}).get("units") or {}).get("shares") or [])
+    groups: Dict[str, Dict[str, Any]] = {}
+    for f in items:
+        if not (f.get("val") and f.get("accn") and f.get("end") and f.get("filed")):
+            continue
+        g = groups.setdefault(f["accn"], {"end": f["end"], "filed": f["filed"], "vals": set()})
+        g["vals"].add((f["end"], float(f["val"])))
+        g["end"], g["filed"] = max(g["end"], f["end"]), max(g["filed"], f["filed"])
+    out = [(_d(g["end"]), sum(v for _, v in g["vals"]), g["filed"]) for g in groups.values()]
+    return sorted(c for c in out if c[1] > 0)
+
+
+def share_count_change(company_facts: Dict[str, Any], today: dt.date
+                       ) -> Optional[Tuple[float, dt.date, float, dt.date]]:
+    """(shares now, their date, shares about a year earlier, their date) from cover counts, or None.
+    Not adjusted for splits: the caller divides by the split ratio between the two dates."""
+    counts = cover_share_counts(company_facts)
+    if not counts:
+        return None
+    now = max(counts, key=lambda c: (c[2], c[0]))
+    if (today - _d(now[2])).days > config.MAX_FILING_AGE_DAYS:
+        return None
+    target = now[0] - dt.timedelta(days=365)
+    near = [c for c in counts if abs((c[0] - target).days) <= 75]
+    if not near:
+        return None
+    then = min(near, key=lambda c: (abs((c[0] - target).days), c[2]))
+    return now[1], now[0], then[1], then[0]
+
+
 def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> Dict[str, Any]:
     """Everything the screen needs for one company. Missing items are None, with reasons."""
     out: Dict[str, Any] = {"ni_ttm": None, "ocf_ttm": None, "assets": None, "debt": None, "da": None,
                            "equity": None, "shares": None, "period_end": None, "balance_date": None,
-                           "debt_date": None, "missing": [], "notes": {}}
+                           "debt_date": None, "ebit_ttm": None, "cash": None, "shares_now": None,
+                           "shares_now_date": None, "shares_then": None, "shares_then_date": None,
+                           "missing": [], "notes": {}}
     if not company_facts:
         out["missing"].append("no XBRL filings")
         return out
@@ -386,7 +432,14 @@ def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> 
         "balance_date": bs.get("date"),
         "shares": shares,
         "share_source": share_src,
+        "cash": bs.get("cash"),
     })
+    ebit = ttm(gaap, EBIT_TAGS, today)
+    out["ebit_ttm"] = ebit.value if ebit else None
+    change = share_count_change(company_facts, today)
+    if change:
+        out.update({"shares_now": change[0], "shares_now_date": change[1].isoformat(),
+                    "shares_then": change[2], "shares_then_date": change[3].isoformat()})
     if out["period_end"] is not None:
         out["period_end"] = out["period_end"].isoformat()
     for key, label in (("ni_ttm", "net income"), ("ocf_ttm", "operating cash flow"), ("assets", "total assets"),

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import math
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
@@ -10,6 +11,7 @@ import pandas as pd
 from dateutil.relativedelta import relativedelta
 
 from invest import config, screen
+from invest import rules as rules_mod
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +30,9 @@ def next_review_due(today: dt.date) -> dt.date:
     return min(d for d in days if d > today)
 
 
-def new_state(today: dt.date) -> Dict[str, Any]:
+def new_state(today: dt.date, rules: Optional[rules_mod.Rules] = None) -> Dict[str, Any]:
     return {
-        "rules_version": config.RULES_VERSION,
+        "rules_version": (rules or rules_mod.active()).version,
         "created": today.isoformat(),
         "inception_date": None,
         "next_review_due": today.isoformat(),
@@ -56,8 +58,8 @@ def nav(state: Dict[str, Any]) -> float:
 # Trades
 # ----------------------------------------------------------------------------
 def _log(state: Dict[str, Any], day: dt.date, action: str, p: Dict[str, Any], reason: str, **extra) -> None:
-    entry = {"date": day.isoformat(), "action": action, "ticker": p["ticker"], "name": p.get("name"),
-             "sector": p.get("sector"), "reason": reason}
+    entry = {"date": day.isoformat(), "action": action, "ticker": p["ticker"], "cik": p.get("cik"),
+             "name": p.get("name"), "sector": p.get("sector"), "reason": reason}
     entry.update(extra)
     state["actions"].append(entry)
 
@@ -76,7 +78,8 @@ def sell(state: Dict[str, Any], p: Dict[str, Any], day: dt.date, reason: str) ->
          held_days=record["held_days"])
 
 
-def buy(state: Dict[str, Any], row: Any, amount: float, day: dt.date, price_date: dt.date, tier: str) -> None:
+def buy(state: Dict[str, Any], row: Any, amount: float, day: dt.date, price_date: dt.date, tier: str,
+        batch: int = 1) -> None:
     p = {
         "ticker": row.ticker, "cik": int(row.cik), "name": row.name, "sector": row.sector,
         "bought_on": price_date.isoformat(), "buy_price": round(float(row.price), 4),
@@ -87,9 +90,21 @@ def buy(state: Dict[str, Any], row: Any, amount: float, day: dt.date, price_date
     }
     state["cash"] = float(state["cash"]) - float(amount)
     state["positions"].append(p)
-    reason = ("top 20% of the ranking" if tier == "buy" else
-              "best remaining stock above the keep line (not enough in the top 20%)")
-    _log(state, day, "BUY", p, reason, rank=p["composite_pct"])
+    reason = {"buy": "top 20% of the ranking",
+              "keep": "best remaining stock above the keep line (not enough in the top 20%)",
+              "sector": "top 20% of its sector, for an open sector slot",
+              "spare": "top 20% of its sector, for a slot no sector could fill"}[tier]
+    _log(state, day, "BUY", p, reason, rank=p["composite_pct"], batch=batch, bought_on=p["bought_on"])
+
+
+def trim(state: Dict[str, Any], p: Dict[str, Any], fraction: float, day: dt.date, reason: str) -> None:
+    """Sell part of a holding (rules 2.0: a position above 10% of the portfolio, long-term shares only)."""
+    proceeds = float(p["value"]) * fraction
+    state["cash"] = float(state["cash"]) + proceeds
+    p["value"] = float(p["value"]) - proceeds
+    state.setdefault("trims", []).append({"ticker": p["ticker"], "date": day.isoformat(),
+                                          "fraction": round(fraction, 6), "bought_on": p["bought_on"]})
+    _log(state, day, "TRIM", p, reason, fraction=round(fraction, 6))
 
 
 def _r(x: Any, n: int = 2) -> Optional[float]:
@@ -102,8 +117,12 @@ def _r(x: Any, n: int = 2) -> Optional[float]:
 # ----------------------------------------------------------------------------
 # Review (twice a year)
 # ----------------------------------------------------------------------------
-def review(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, today: dt.date) -> Dict[str, Any]:
+def review(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, today: dt.date,
+           rules: Optional[rules_mod.Rules] = None) -> Dict[str, Any]:
     """Apply the fixed rules to the scored table. Returns a summary of what changed."""
+    rules = rules or rules_mod.active()
+    if rules.name == "2.0":
+        return review_v2(state, table, price_date, today, rules)
     start_actions = len(state["actions"])
     nav_now = nav(state)
     rows = {int(r.cik): r for r in table.itertuples(index=False)}
@@ -157,7 +176,7 @@ def review(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, toda
     if picks:
         per = min(nav_now / config.PORTFOLIO_SIZE, float(state["cash"]) / len(picks))
         for row, tier in picks:
-            buy(state, row, per, today, price_date, tier)
+            buy(state, row, per, today, price_date, tier, batch=len(picks))
 
     if state["inception_date"] is None and state["positions"]:
         state["inception_date"] = price_date.isoformat()
@@ -175,6 +194,149 @@ def review(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, toda
         "sells": sum(a["action"] == "SELL" for a in actions),
         "tax_holds": sum(a["action"] == "TAX_HOLD" for a in actions),
         "unfilled_slots": config.PORTFOLIO_SIZE - len(state["positions"]),
+        "actions": actions,
+    }
+    state["last_review"] = {k: v for k, v in summary.items() if k != "actions"}
+    return summary
+
+
+def sector_targets(table: pd.DataFrame, size: int) -> Dict[str, int]:
+    """Rules 2.0: slots per sector in proportion to the market value of the scored companies, at least
+    one each, summing to `size` (largest remainders get the leftover slots)."""
+    s = table[table["scored"]]
+    caps = pd.to_numeric(s["market_cap"], errors="coerce").groupby(s["sector"]).sum()
+    caps = caps[caps > 0]
+    if caps.empty:
+        return {}
+    raw = (caps / caps.sum() * size).to_dict()
+    slots = {k: max(1, int(math.floor(v))) for k, v in raw.items()}
+    while sum(slots.values()) < size:
+        k = max(raw, key=lambda x: (raw[x] - slots[x], x))
+        slots[k] += 1
+    while sum(slots.values()) > size:
+        over = [x for x in slots if slots[x] > 1]
+        if not over:
+            break
+        k = min(over, key=lambda x: (raw[x] - slots[x], x))
+        slots[k] -= 1
+    return slots
+
+
+def review_v2(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, today: dt.date,
+              rules: rules_mod.Rules) -> Dict[str, Any]:
+    """Rules 2.0 (long hold): sell only after `confirm_reviews` reviews in a row outside the keep zone;
+    winners under 24 months are held through rank slips but not through repeated gate failures;
+    trim positions above `trim_above` of the portfolio from long-term shares; fill sector slots set in
+    proportion to market value from the top 20% of each sector."""
+    start_actions = len(state["actions"])
+    nav_now = nav(state)
+    rows = {int(r.cik): r for r in table.itertuples(index=False)}
+    keep_line = f"the keep line (top {100 - rules.keep_pct:.0f}% of its sector)"
+
+    for p in list(state["positions"]):
+        row = rows.get(int(p["cik"]))
+        if row is None:
+            sell(state, p, today, "left the S&P 500")
+            continue
+        if bool(row.excluded):
+            sell(state, p, today, f"now classed as {row.sector}, which the rules exclude")
+            continue
+        p["ticker"], p["name"], p["sector"] = row.ticker, row.name, row.sector
+        if not bool(row.scored):
+            p["note"] = f"Data gap at the {today.isoformat()} review ({row.missing}); kept until the next review."
+            continue
+        p["composite_pct"], p["passes"], p["note"] = _r(row.composite_pct), bool(row.keepable), None
+        gate_fail = not bool(row.keepable)
+        rank_fail = float(row.composite_pct) < rules.keep_pct
+        if not (gate_fail or rank_fail):
+            p["strikes"], p["gate_strikes"] = 0, 0
+            p["status"], p["sell_after"] = "hold", None
+            continue
+        p["strikes"] = int(p.get("strikes") or 0) + 1
+        p["gate_strikes"] = int(p.get("gate_strikes") or 0) + 1 if gate_fail else 0
+        why = ("failed the quality check: " + "; ".join(screen.failed_checks(row._asdict(), rules, keep=True))
+               if gate_fail else f"below {keep_line}")
+        if p["strikes"] < rules.confirm_reviews:
+            p["status"] = "watch"
+            _log(state, today, "WATCH", p, f"{why}; sold only if still outside the keep zone at the next review")
+            continue
+        if p["gate_strikes"] >= rules.confirm_reviews:
+            sell(state, p, today, f"{why}, at {rules.confirm_reviews} reviews in a row")
+            continue
+        lt = long_term_after(_date(p["bought_on"]))
+        if today < lt and float(p["growth"]) > 1.0:
+            if p.get("status") != "tax_hold":
+                p["status"], p["sell_after"] = "tax_hold", lt.isoformat()
+                _log(state, today, "TAX_HOLD", p,
+                     f"outside the keep zone at {rules.confirm_reviews} reviews in a row ({why}), but selling "
+                     f"before {lt.isoformat()} would be a short-term gain; sell on or after that date",
+                     sell_after=lt.isoformat())
+            continue
+        sell(state, p, today, f"outside the keep zone at {rules.confirm_reviews} reviews in a row ({why})")
+
+    if rules.trim_above:
+        total = nav(state)
+        for p in list(state["positions"]):
+            if float(p["value"]) > rules.trim_above * total and today >= long_term_after(_date(p["bought_on"])):
+                fraction = 1.0 - rules.trim_above * total / float(p["value"])
+                trim(state, p, fraction, today,
+                     f"grew above {rules.trim_above:.0%} of the portfolio; trimmed back from shares held over 24 months")
+
+    size = rules.portfolio_size
+    open_slots = size - len(state["positions"])
+    picks = []
+    if open_slots > 0:
+        targets = sector_targets(table, size)
+        counts = Counter(p["sector"] for p in state["positions"])
+        held = {int(p["cik"]) for p in state["positions"]}
+        zone = table[table["scored"] & table["buyable"] & (table["composite_pct"] >= rules.buy_pct)]
+        zone = zone.sort_values(["composite_pct", "composite", "cfa_pct", "ticker"],
+                                ascending=[False, False, False, True])
+        by_sector: Dict[str, List[Any]] = {}
+        for r in zone.itertuples(index=False):
+            by_sector.setdefault(r.sector, []).append(r)
+        while len(picks) < open_slots:
+            options = [(targets[s] - counts[s], s) for s in targets
+                       if targets[s] - counts[s] > 0 and any(int(r.cik) not in held for r in by_sector.get(s, []))]
+            if not options:
+                break
+            _, s = max(options)
+            row = next(r for r in by_sector[s] if int(r.cik) not in held)
+            picks.append((row, "sector"))
+            held.add(int(row.cik))
+            counts[s] += 1
+        for row in zone.itertuples(index=False):
+            if len(picks) >= open_slots:
+                break
+            if int(row.cik) in held:
+                continue
+            picks.append((row, "spare"))
+            held.add(int(row.cik))
+            counts[row.sector] += 1
+    if picks:
+        per = min(nav_now / size, float(state["cash"]) / len(picks))
+        for row, tier in picks:
+            buy(state, row, per, today, price_date, tier, batch=len(picks))
+
+    state["rules_version"] = rules.version
+    if state["inception_date"] is None and state["positions"]:
+        state["inception_date"] = price_date.isoformat()
+    state["next_review_due"] = next_review_due(today).isoformat()
+    actions = state["actions"][start_actions:]
+    summary = {
+        "date": today.isoformat(),
+        "price_date": price_date.isoformat(),
+        "universe": int(len(table)),
+        "excluded_sector": int(table["excluded"].sum()),
+        "scored": int(table["scored"].sum()),
+        "passed": int(table["buyable"].sum()),
+        "in_buy_zone": int((table["buyable"] & (table["composite_pct"] >= rules.buy_pct)).sum()),
+        "buys": sum(a["action"] == "BUY" for a in actions),
+        "sells": sum(a["action"] == "SELL" for a in actions),
+        "tax_holds": sum(a["action"] == "TAX_HOLD" for a in actions),
+        "watch": sum(a["action"] == "WATCH" for a in actions),
+        "trims": sum(a["action"] == "TRIM" for a in actions),
+        "unfilled_slots": size - len(state["positions"]),
         "actions": actions,
     }
     state["last_review"] = {k: v for k, v in summary.items() if k != "actions"}

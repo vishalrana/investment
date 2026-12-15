@@ -9,6 +9,9 @@ filings do not report gross profit for about a quarter of the universe (see RULE
 
 RULES_VERSION = "1.1 (2026-12-13)"
 
+# The rule set the live job uses: "1.1" (the values in this file) or "2.0" (see invest/rules.py).
+ACTIVE_RULES = "1.1"
+
 # Universe: current S&P 500 members, minus sectors whose cash-flow and debt figures are not comparable.
 EXCLUDED_SECTORS = {"Financials", "Real Estate"}
 

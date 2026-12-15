@@ -1,19 +1,24 @@
 """
-Historical test of the current rules on point-in-time data.
+Historical test of the rule sets on point-in-time data.
 
     python -m invest.backtest        # needs SEC_USER_AGENT; writes site/data/backtest.json
+                                     # (the live rules) and site/data/backtest-compare.json (1.1 vs 2.0)
 
 - Reviews on every 15 March and 15 September from 2012 to the last one before today, run by the same
-  code as the live job (screen.py and portfolio.py: 25 stocks, sector cap, buy and keep lines,
-  24-month tax hold).
+  code as the live job (screen.py and portfolio.py), once per rule set (invest/rules.py), on the
+  same data.
 - Universe at each review: the S&P 500 members on that date (fja05680/sp500 history; Wikipedia's
   current list after the history ends), traced to SEC CIKs and Yahoo prices where they still exist.
 - Fundamentals: SEC companyfacts, using only figures filed on or before the review date.
 - Prices: Yahoo Finance daily closes. Returns use adjusted closes; market value uses closes
-  un-adjusted for later splits.
+  un-adjusted for later splits; momentum uses adjusted closes up to a month before the review.
 - Benchmarks: SPY, QUAL (from its launch in July 2013), and an equal-weight portfolio of every company
   scored at each review (same data and dates, so the fairest yardstick for the screen itself).
-Not modelled: trading costs, taxes, dividend withholding, and the 8-K bankruptcy sell between reviews.
+- After-tax shadow for an Indian resident (TaxLedger): every trade mirrored, gains and losses in
+  rupees (Yahoo INR=X), short-term gains 31.2%, long-term (held over 24 months) 13%, dividends 31.2%
+  with the 25% US withholding credited, tax paid out of each sale, losses carried forward; SPY held
+  throughout gets the same dividend tax and pays 13% on its gain at the end.
+Not modelled: trading costs, the 8-K bankruptcy sell between reviews, surcharge, new money.
 """
 from __future__ import annotations
 
@@ -25,6 +30,7 @@ import math
 import os
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -33,11 +39,13 @@ import pandas as pd
 import requests
 
 from invest import config, portfolio, screen, sec, universe
+from invest import rules as rules_mod
 from invest.run import DATA, write_json
 
 logger = logging.getLogger("invest.backtest")
 
 OUT_PATH = DATA / "backtest.json"
+COMPARE_PATH = DATA / "backtest-compare.json"
 START_YEAR = 2012
 HISTORY_URLS = tuple(
     f"https://raw.githubusercontent.com/fja05680/sp500/{branch}/"
@@ -47,6 +55,10 @@ SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANYFACTS_ZIP_URL = "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip"
 BENCHMARKS = ("SPY", "QUAL")
 RF_TICKER = "^IRX"   # 13-week Treasury bill yield, for Sharpe ratios and alpha
+FX_TICKER = "INR=X"  # rupees per US dollar, for Indian tax
+ST_RATE = 0.312      # short-term gains (held 24 months or less): 30% slab + 4% cess
+LT_RATE = 0.13       # long-term gains: 12.5% + 4% cess
+DIV_RATE = 0.312     # dividends: slab rate; the 25% US withholding is credited against it
 
 # Old ticker -> current ticker, for companies that kept their SEC registration (same CIK) when the
 # ticker changed. Used only when the old ticker is no longer in SEC's ticker list.
@@ -60,7 +72,8 @@ RENAMES = {
 }
 
 NEEDED_GAAP = set(sec.NET_INCOME_TAGS + sec.OCF_TAGS + ("Assets",) + sec.EQUITY_TAGS + sec.TOTAL_EQUITY_TAGS
-                  + sec.BORROWING_TAGS + sec.LEASE_TAGS + sec.SHARE_COUNT_TAGS)
+                  + sec.BORROWING_TAGS + sec.LEASE_TAGS + sec.SHARE_COUNT_TAGS + sec.EBIT_TAGS + sec.CASH_TAGS
+                  + sec.SHORT_INVESTMENT_TAGS)
 
 
 # ----------------------------------------------------------------------------
@@ -119,11 +132,26 @@ def unsplit_closes(close: pd.DataFrame, splits: pd.DataFrame) -> pd.DataFrame:
 
 
 class HistPrices:
-    """Daily history with fast 'last value on or before a day' lookups."""
+    """Daily history with fast 'last value on or before a day' lookups.
 
-    def __init__(self, adj: pd.DataFrame, raw: pd.DataFrame):
+    adj: split- and dividend-adjusted closes (total return); raw: closes as traded at the time (market
+    value); close: split-adjusted closes, so adj / close isolates dividends; splits: split ratios."""
+
+    def __init__(self, adj: pd.DataFrame, raw: pd.DataFrame, close: Optional[pd.DataFrame] = None,
+                 splits: Optional[pd.DataFrame] = None):
         self._adj = {t: self._arrays(adj[t]) for t in adj.columns}
         self._raw = {t: self._arrays(raw[t]) for t in raw.columns}
+        self._dfac: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+        if close is not None:
+            fac = adj / close.reindex(index=adj.index, columns=adj.columns)
+            self._dfac = {t: self._arrays(fac[t]) for t in fac.columns}
+        self._splits: Dict[str, List[Tuple[dt.date, float]]] = {}
+        if splits is not None:
+            for t in splits.columns:
+                s = splits[t].dropna()
+                s = s[s > 0]
+                if len(s):
+                    self._splits[t] = [(pd.Timestamp(d).date(), float(v)) for d, v in s.items()]
 
     @staticmethod
     def _arrays(s: pd.Series) -> Tuple[np.ndarray, np.ndarray]:
@@ -152,6 +180,40 @@ class HistPrices:
         a = self._adj.get(ticker)
         return a[0][0].astype(object) if a is not None and len(a[0]) else None
 
+    def dfac_at(self, ticker: str, day: dt.date) -> float:
+        """Adjusted close / close: grows by (1 + dividend yield) on each ex-dividend day."""
+        return self._at(self._dfac, ticker, day)[1] or 1.0
+
+    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date) -> float:
+        """Product of split ratios effective after d0 and on or before d1."""
+        f = 1.0
+        for d, r in self._splits.get(ticker, []):
+            if d0 < d <= d1:
+                f *= r
+        return f
+
+    def momentum(self, ticker: str, day: dt.date) -> Optional[float]:
+        """Total return from 12 months to 1 month before `day` (the month before is skipped)."""
+        a, b = day - dt.timedelta(days=365), day - dt.timedelta(days=30)
+        d0, v0 = self.adj_at(ticker, a)
+        d1, v1 = self.adj_at(ticker, b)
+        if d0 is None or d1 is None or (a - d0).days > 10 or (b - d1).days > 10 or not v0:
+            return None
+        return v1 / v0 - 1.0
+
+
+class Market:
+    """Price history seen from one review day, in the shape screen.build_table expects."""
+
+    def __init__(self, hp: HistPrices, day: dt.date):
+        self.hp, self.day = hp, day
+
+    def momentum(self, ticker: str) -> Optional[float]:
+        return self.hp.momentum(ticker, self.day)
+
+    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date) -> float:
+        return self.hp.split_factor(ticker, d0, min(d1, self.day))
+
 
 class AsOf:
     """The price interface portfolio.update_values expects, cut off at one day."""
@@ -173,6 +235,140 @@ class AsOf:
 
 
 # ----------------------------------------------------------------------------
+# Indian tax (after-tax shadow of a portfolio)
+# ----------------------------------------------------------------------------
+class TaxLedger:
+    """Mirrors a portfolio's trades and tracks what an Indian resident would keep after tax.
+
+    Gains and losses are measured in rupees (cost at the rupee rate on the purchase date, proceeds at
+    the rate on the sale date). A sale pays its tax at once out of the proceeds: 31.2% on gains held 24
+    months or less, 13% on longer ones. Losses are carried forward: short-term losses offset any gain,
+    long-term losses only long-term gains. Dividends are taxed at 31.2% as they arrive and the rest is
+    reinvested in the same holding (added to its cost; its holding period is not restarted)."""
+
+    def __init__(self, size: int, fx: Callable[[dt.date], float], start: float = 100.0):
+        self.size, self.fx = size, fx
+        self.cash = float(start)
+        self.pos: Dict[int, Dict[str, Any]] = {}
+        self.st_loss = 0.0          # short-term losses carried forward, rupees
+        self.lt_loss = 0.0          # long-term losses carried forward, rupees
+        self.gains_tax_inr = 0.0
+        self.div_tax_inr = 0.0
+        self.done = 0               # actions already mirrored
+        self._left, self._per = 0, 0.0
+
+    def nav(self) -> float:
+        return self.cash + sum(p["value"] for p in self.pos.values())
+
+    def roll(self, hp: HistPrices, day: dt.date) -> None:
+        for p in self.pos.values():
+            if day <= p["day"]:
+                continue
+            a0, a1 = hp.adj_at(p["ticker"], p["day"])[1], hp.adj_at(p["ticker"], day)[1]
+            if not a0 or not a1:
+                continue
+            dratio = hp.dfac_at(p["ticker"], day) / hp.dfac_at(p["ticker"], p["day"])
+            gross = p["value"] * (a1 / a0) / dratio           # price move only
+            dividend = gross * max(dratio - 1.0, 0.0)
+            tax = dividend * DIV_RATE
+            rate = self.fx(day)
+            p["value"] = gross + dividend - tax
+            p["cost_inr"] += (dividend - tax) * rate
+            self.div_tax_inr += tax * rate
+            p["day"] = day
+
+    def _tax(self, gain_inr: float, long_term: bool) -> float:
+        if gain_inr <= 0:
+            if long_term:
+                self.lt_loss -= gain_inr
+            else:
+                self.st_loss -= gain_inr
+            return 0.0
+        g = gain_inr
+        if long_term:
+            use = min(g, self.lt_loss)
+            self.lt_loss -= use
+            g -= use
+        use = min(g, self.st_loss)
+        self.st_loss -= use
+        g -= use
+        return g * (LT_RATE if long_term else ST_RATE)
+
+    def _sell(self, cik: int, fraction: float, day: dt.date) -> None:
+        p = self.pos.get(cik)
+        if p is None:
+            return
+        fraction = min(max(fraction, 0.0), 1.0)
+        value, cost = p["value"] * fraction, p["cost_inr"] * fraction
+        rate = self.fx(day)
+        tax_inr = self._tax(value * rate - cost, day >= portfolio.long_term_after(p["bought"]))
+        self.gains_tax_inr += tax_inr
+        self.cash += value - tax_inr / rate
+        if fraction >= 1.0 - 1e-9:
+            del self.pos[cik]
+        else:
+            p["value"] -= value
+            p["cost_inr"] -= cost
+
+    def mirror(self, actions: List[Dict[str, Any]]) -> None:
+        """Apply the portfolio's new BUY / SELL / TRIM actions, in order."""
+        for a in actions[self.done:]:
+            kind = a.get("action")
+            cik = int(a["cik"]) if a.get("cik") is not None else None
+            day = dt.date.fromisoformat(a["date"])
+            if kind == "SELL":
+                self._sell(cik, 1.0, day)
+            elif kind == "TRIM":
+                self._sell(cik, float(a.get("fraction") or 0.0), day)
+            elif kind == "BUY":
+                if self._left <= 0:
+                    n = int(a.get("batch") or 1)
+                    self._per = max(0.0, min(self.nav() / self.size, self.cash / n))
+                    self._left = n
+                self._left -= 1
+                bought = dt.date.fromisoformat(a.get("bought_on") or a["date"])
+                self.cash -= self._per
+                self.pos[cik] = {"ticker": a["ticker"], "value": self._per, "bought": bought, "day": bought,
+                                 "cost_inr": self._per * self.fx(bought)}
+        self.done = len(actions)
+
+    def liquidation_value(self, day: dt.date) -> float:
+        """What would be left after selling everything on `day` and paying the tax."""
+        twin = TaxLedger(self.size, self.fx)
+        twin.cash, twin.st_loss, twin.lt_loss = self.cash, self.st_loss, self.lt_loss
+        twin.pos = {k: dict(v) for k, v in self.pos.items()}
+        for cik in list(twin.pos):
+            twin._sell(cik, 1.0, day)
+        return twin.cash
+
+
+def fx_lookup(hp: HistPrices) -> Tuple[Callable[[dt.date], float], bool]:
+    """Rupees per dollar on or before a day; (constant 1.0, False) if the series is missing."""
+    if hp.first_date(FX_TICKER) is None:
+        return (lambda d: 1.0), False
+
+    def fx(day: dt.date) -> float:
+        v = hp.raw_at(FX_TICKER, day)[1]
+        return v if v else 1.0
+    return fx, True
+
+
+def index_after_tax(days: List[dt.date], hp: HistPrices, fx: Callable[[dt.date], float],
+                    ticker: str = "SPY") -> Tuple[List[float], float]:
+    """An index fund bought on days[0] and held: weekly values after dividend tax, and the value left
+    after selling on the last day and paying tax on the gain."""
+    led = TaxLedger(1, fx)
+    start = hp.adj_at(ticker, days[0])[0] or days[0]
+    led.mirror([{"action": "BUY", "cik": 0, "ticker": ticker, "date": days[0].isoformat(), "batch": 1,
+                 "bought_on": start.isoformat()}])
+    values = []
+    for d in days:
+        led.roll(hp, d)
+        values.append(led.nav())
+    return values, led.liquidation_value(days[-1])
+
+
+# ----------------------------------------------------------------------------
 # Simulation
 # ----------------------------------------------------------------------------
 def _recent(hp: HistPrices, ticker: str, day: dt.date, max_age_days: int = 10) -> Optional[float]:
@@ -180,15 +376,35 @@ def _recent(hp: HistPrices, ticker: str, day: dt.date, max_age_days: int = 10) -
     return v if d is not None and (day - d).days <= max_age_days else None
 
 
+def review_inputs(day: dt.date, universe_on: Callable[[dt.date], pd.DataFrame], facts: Dict[int, Dict[str, Any]],
+                  hp: HistPrices) -> Dict[str, Any]:
+    """The unscored table for one review day (the same for every rule set) and what the log needs."""
+    uni = universe_on(day)
+    active = uni[~uni["sector"].isin(config.EXCLUDED_SECTORS)]
+    metrics = {int(c): (sec.company_metrics(as_of(facts[int(c)], day), day) if int(c) in facts
+                        else {"missing": ["no SEC data"]}) for c in active["cik"]}
+    closes = {t: _recent(hp, t, day) for t in uni["ticker"]}
+    return {"table": screen.build_table(uni, metrics, closes, Market(hp, day)), "uni": uni,
+            "active": active, "closes": closes}
+
+
 def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.date], pd.DataFrame],
-             facts: Dict[int, Dict[str, Any]], hp: HistPrices) -> Dict[str, Any]:
-    """Run the live rules through history. universe_on(day) returns the members on that day with
-    ticker, name, sector, cik (already traced to current tickers and CIKs)."""
-    state = portfolio.new_state(reviews[0])
+             facts: Dict[int, Dict[str, Any]], hp: HistPrices, rules: Optional[rules_mod.Rules] = None,
+             fx: Optional[Callable[[dt.date], float]] = None,
+             inputs_on: Optional[Callable[[dt.date], Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """Run one rule set through history. universe_on(day) returns the members on that day with
+    ticker, name, sector, cik (already traced to current tickers and CIKs). inputs_on(day) may supply
+    cached review inputs so that several rule sets share them."""
+    rules = rules or rules_mod.V1_1
+    fx = fx or (lambda d: 1.0)
+    inputs_on = inputs_on or (lambda d: review_inputs(d, universe_on, facts, hp))
+    state = portfolio.new_state(reviews[0], rules)
+    ledger = TaxLedger(rules.portfolio_size, fx)
     review_set = set(reviews)
     curve: List[Dict[str, Any]] = []
     log: List[Dict[str, Any]] = []
     ew_value, ew_base = 100.0, {}
+    last_day = reviews[0]
 
     def ew_now(day: dt.date) -> float:
         if not ew_base:
@@ -197,22 +413,23 @@ def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.dat
         return ew_value * float(np.mean(ratios))
 
     for day in sorted(review_set | set(fridays(reviews[0], end))):
+        last_day = day
         px = AsOf(hp, day)
         portfolio.update_values(state, px)
+        ledger.roll(hp, day)
         portfolio.scheduled_sells(state, day)
+        ledger.mirror(state["actions"])
         if day in review_set:
-            uni = universe_on(day)
-            active = uni[~uni["sector"].isin(config.EXCLUDED_SECTORS)]
-            metrics = {int(c): (sec.company_metrics(as_of(facts[int(c)], day), day) if int(c) in facts
-                                else {"missing": ["no SEC data"]}) for c in active["cik"]}
-            closes = {t: _recent(hp, t, day) for t in uni["ticker"]}
-            table = screen.score(screen.build_table(uni, metrics, closes))
+            got = inputs_on(day)
+            uni, active, closes = got["uni"], got["active"], got["closes"]
+            table = screen.score(got["table"], rules)
             price_date = hp.adj_at("SPY", day)[0] or day
             nav_before = portfolio.nav(state)
             before = {int(p["cik"]): float(p["value"]) for p in state["positions"]}
-            summary = portfolio.review(state, table, price_date, day)
-            after = {int(p["cik"]) for p in state["positions"]}
-            sold_value = sum(v for c, v in before.items() if c not in after)
+            summary = portfolio.review(state, table, price_date, day, rules)
+            ledger.mirror(state["actions"])
+            after = {int(p["cik"]): float(p["value"]) for p in state["positions"]}
+            sold_value = sum(v - after.get(c, 0.0) for c, v in before.items() if v > after.get(c, 0.0) + 1e-12)
             ew_value = ew_now(day)
             scored = table[table["scored"]]
             ew_base = {r.ticker: hp.adj_at(r.ticker, day)[1] for r in scored.itertuples(index=False)
@@ -222,18 +439,27 @@ def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.dat
                 "traced": int(len(uni)), "priced": int(sum(v is not None for v in closes.values())),
                 "active": int(len(active)), "scored": summary["scored"], "passed": summary["passed"],
                 "buys": summary["buys"], "sells": summary["sells"], "tax_holds": summary["tax_holds"],
+                "trims": summary.get("trims", 0), "watch": summary.get("watch", 0),
                 "holdings": [p["ticker"] for p in state["positions"]],
+                "sectors": dict(sorted(Counter(p["sector"] for p in state["positions"]).items())),
+                "with_momentum": int(scored["mom"].notna().sum()) if "mom" in scored else None,
+                "with_share_growth": int(scored["share_growth"].notna().sum()) if "share_growth" in scored else None,
+                "with_ebit": int(scored["ebit_ev"].notna().sum()) if "ebit_ev" in scored else None,
                 "cash_share": round(state["cash"] / nav_before, 4) if nav_before else None,
                 "turnover": round(sold_value / nav_before, 4) if nav_before else None,
             })
-            logger.info("%s: %d members, %d traced, %d scored, %d passed; %d buys, %d sells",
-                        day, log[-1]["members"], len(uni), summary["scored"], summary["passed"],
-                        summary["buys"], summary["sells"])
+            logger.info("Rules %s, %s: %d members, %d traced, %d scored, %d passed; %d buys, %d sells, %d trims",
+                        rules.name, day, log[-1]["members"], len(uni), summary["scored"], summary["passed"],
+                        summary["buys"], summary["sells"], log[-1]["trims"])
         if state["inception_date"]:
             curve.append({"date": day.isoformat(), "model": round(portfolio.nav(state), 4),
+                          "after_tax": round(ledger.nav(), 4),
                           "EW": round(ew_now(day), 4), "cash": round(float(state["cash"]), 4),
                           "n": len(state["positions"])})
-    return {"curve": curve, "reviews": log, "closed": state["closed"], "positions": state["positions"]}
+    return {"curve": curve, "reviews": log, "closed": state["closed"], "positions": state["positions"],
+            "trims": state.get("trims", []),
+            "tax": {"gains_tax_inr": ledger.gains_tax_inr, "dividend_tax_inr": ledger.div_tax_inr,
+                    "liquidation_value": ledger.liquidation_value(last_day), "last_day": last_day.isoformat()}}
 
 
 def add_benchmarks(curve: List[Dict[str, Any]], hp: HistPrices) -> None:
@@ -497,55 +723,132 @@ def run(today: dt.date) -> Dict[str, Any]:
                 facts[cik] = slim(json.loads(zf.read(name)))
     logger.info("SEC facts for %d of %d companies", len(facts), len(ciks))
 
-    yahoo = sorted({hit[0] for hit in traced.values() if hit} | set(BENCHMARKS) | {RF_TICKER})
-    close, adj, splits = fetch_prices(yahoo, dt.date(START_YEAR - 1, 6, 1))
+    yahoo = sorted({hit[0] for hit in traced.values() if hit} | set(BENCHMARKS) | {RF_TICKER, FX_TICKER})
+    close, adj, splits = fetch_prices(yahoo, dt.date(START_YEAR - 1, 1, 1))
     raw = unsplit_closes(close, splits)
-    hp = HistPrices(adj, raw)
+    hp = HistPrices(adj, raw, close, splits)
     priced = sum(hp.first_date(t) is not None for t in yahoo)
     logger.info("Prices for %d of %d tickers", priced, len(yahoo))
     end = hp.adj_at("SPY", today)[0]
-
-    result = simulate(reviews, end, universe_on, facts, hp)
-    add_benchmarks(result["curve"], hp)
+    fx, fx_ok = fx_lookup(hp)
+    logger.info("Rupee rates: %s", "found" if fx_ok else "missing, so tax is worked out in dollars")
     rf = close.get(RF_TICKER)
     rf = rf.dropna() if rf is not None and not rf.dropna().empty else None
-    keys = ("model", "EW", "SPY", "QUAL")
-    metrics = {k: stats(result["curve"], k, rf) for k in keys}
-    qual_window = [p for p in result["curve"] if p.get("QUAL") is not None]
-    metrics["model_vs_QUAL"] = stats(qual_window, "model", rf, bench="QUAL")
-    metrics["model_vs_EW"] = stats(result["curve"], "model", rf, bench="EW")
-    reviews_log = result["reviews"]
-    coverage = {
-        "members_avg": float(np.mean([r["members"] for r in reviews_log])),
-        "traced_avg": float(np.mean([r["traced"] for r in reviews_log])),
-        "scored_avg": float(np.mean([r["scored"] for r in reviews_log])),
-        "active_avg": float(np.mean([r["active"] for r in reviews_log])),
-    }
-    holding_days = [c["held_days"] for c in result["closed"]]
-    turnover = [r["turnover"] for r in reviews_log[1:] if r["turnover"] is not None]
-    coverage["turnover_per_review_avg"] = float(np.mean(turnover)) if turnover else None
-    return {
-        "generated": today.isoformat(), "rules_version": config.RULES_VERSION,
-        "first_review": reviews[0].isoformat(), "last_review": reviews[-1].isoformat(),
-        "end": end.isoformat() if end else None, "reviews_count": len(reviews),
+
+    cache: Dict[dt.date, Dict[str, Any]] = {}
+
+    def inputs_on(day: dt.date) -> Dict[str, Any]:
+        if day not in cache:
+            cache[day] = review_inputs(day, universe_on, facts, hp)
+        return cache[day]
+
+    results: Dict[str, Dict[str, Any]] = {}
+    for rules in (rules_mod.V1_1, rules_mod.V2_0):
+        res = simulate(reviews, end, universe_on, facts, hp, rules, fx, inputs_on)
+        add_benchmarks(res["curve"], hp)
+        results[rules.name] = res
+    days = [dt.date.fromisoformat(p["date"]) for p in results["1.1"]["curve"]]
+    spy_values, spy_liquidation = index_after_tax(days, hp, fx)
+    spy_at = {d.isoformat(): round(v, 4) for d, v in zip(days, spy_values)}
+    for res in results.values():
+        for p in res["curve"]:
+            p["SPY_after_tax"] = spy_at.get(p["date"])
+    start_day, end_day = days[0], days[-1]
+
+    def after_tax(liquidation: float) -> Dict[str, Any]:
+        years = (end_day - start_day).days / 365.25
+        return {"liquidation_value": liquidation,
+                "cagr_usd": (liquidation / 100.0) ** (1 / years) - 1,
+                "cagr_inr": (liquidation * fx(end_day) / (100.0 * fx(start_day))) ** (1 / years) - 1}
+
+    def summary(name: str) -> Dict[str, Any]:
+        res, rules = results[name], rules_mod.ALL[name]
+        curve, log = res["curve"], res["reviews"]
+        keys = ("model", "EW", "SPY", "QUAL")
+        metrics = {k: stats(curve, k, rf) for k in keys}
+        qual_window = [p for p in curve if p.get("QUAL") is not None]
+        metrics["model_vs_QUAL"] = stats(qual_window, "model", rf, bench="QUAL")
+        metrics["model_vs_EW"] = stats(curve, "model", rf, bench="EW")
+        metrics["after_tax"] = stats(curve, "after_tax", rf)
+        coverage = {
+            "members_avg": float(np.mean([r["members"] for r in log])),
+            "traced_avg": float(np.mean([r["traced"] for r in log])),
+            "scored_avg": float(np.mean([r["scored"] for r in log])),
+            "active_avg": float(np.mean([r["active"] for r in log])),
+        }
+        holding_days = [c["held_days"] for c in res["closed"]]
+        turnover = [r["turnover"] for r in log[1:] if r["turnover"] is not None]
+        coverage["turnover_per_review_avg"] = float(np.mean(turnover)) if turnover else None
+        years = (end_day - start_day).days / 365.25
+        trades = {"closed": len(res["closed"]), "trims": len(res["trims"]),
+                  "median_holding_days": float(np.median(holding_days)) if holding_days else None,
+                  "long_term_share": float(np.mean([c["long_term"] for c in res["closed"]]))
+                  if res["closed"] else None,
+                  "sold_per_year": float(sum(turnover) / years) if turnover and years > 0 else None}
+        tax = dict(res["tax"], **after_tax(res["tax"]["liquidation_value"]))
+        return {"rules_version": rules.version, "metrics": metrics, "coverage": coverage, "trades": trades,
+                "after_tax": tax, "years": calendar_years(curve, keys + ("after_tax", "SPY_after_tax")),
+                "reviews": log}
+
+    meta = {
+        "generated": today.isoformat(), "first_review": reviews[0].isoformat(),
+        "last_review": reviews[-1].isoformat(), "end": end.isoformat() if end else None,
+        "reviews_count": len(reviews),
         "history_source": "fja05680/sp500 (S&P 500 Historical Components & Changes)",
         "history_end": history["date"].iat[-1].isoformat(),
-        "metrics": metrics, "years": calendar_years(result["curve"], keys), "coverage": coverage,
-        "trades": {"closed": len(result["closed"]),
-                   "median_holding_days": float(np.median(holding_days)) if holding_days else None,
-                   "long_term_share": float(np.mean([c["long_term"] for c in result["closed"]]))
-                   if result["closed"] else None},
-        "reviews": reviews_log, "curve": result["curve"],
     }
+    by_rules = {name: summary(name) for name in results}
+    spy_after = after_tax(spy_liquidation)
+    r11, r20 = by_rules["1.1"], by_rules["2.0"]
+    a11, a20, aspy = r11["after_tax"]["cagr_inr"], r20["after_tax"]["cagr_inr"], spy_after["cagr_inr"]
+    dd20, ddspy = r20["metrics"]["model"]["max_drawdown"], r11["metrics"]["SPY"]["max_drawdown"]
+    decision = {
+        "rule": "Switch if 2.0 beats 1.1 after tax by at least 1 point a year; real money only if 2.0 is "
+                "within 0.5 points a year of SPY held throughout after tax and its worst fall is no more "
+                "than 5 points deeper (fixed 13 December 2026, before the test).",
+        "after_tax_cagr_inr": {"1.1": a11, "2.0": a20, "SPY": aspy},
+        "gap_2_0_vs_1_1": a20 - a11, "gap_2_0_vs_spy": a20 - aspy,
+        "worst_fall": {"2.0": dd20, "SPY": ddspy},
+        "switch_to_2_0": bool(a20 - a11 >= 0.01),
+        "real_money": bool(a20 >= aspy - 0.005 and dd20 >= ddspy - 0.05),
+    }
+    merged = []
+    c20 = {p["date"]: p for p in results["2.0"]["curve"]}
+    for p in results["1.1"]["curve"]:
+        q = c20.get(p["date"], {})
+        merged.append({"date": p["date"], "r11": p["model"], "r11_after_tax": p["after_tax"],
+                       "r20": q.get("model"), "r20_after_tax": q.get("after_tax"),
+                       "EW": p["EW"], "SPY": p.get("SPY"), "SPY_after_tax": p.get("SPY_after_tax")})
+    compare = dict(meta, **{
+        "fx": FX_TICKER if fx_ok else "unavailable (tax worked out in dollars)",
+        "tax_assumptions": {"short_term": ST_RATE, "long_term": LT_RATE, "dividends": DIV_RATE,
+                            "long_term_after_months": config.LONG_TERM_MONTHS,
+                            "notes": "Tax paid out of each sale; losses carried forward without expiry; "
+                                     "dividends taxed as received and reinvested; surcharge, trading "
+                                     "costs and new money not modelled."},
+        "spy_after_tax": spy_after, "rules": by_rules, "decision": decision, "curve": merged,
+    })
+    active = by_rules[rules_mod.active().name]
+    live = dict(meta, **{
+        "rules_version": active["rules_version"], "metrics": active["metrics"], "years": active["years"],
+        "coverage": active["coverage"], "trades": active["trades"], "after_tax": active["after_tax"],
+        "spy_after_tax": spy_after, "reviews": active["reviews"],
+        "curve": results[rules_mod.active().name]["curve"],
+    })
+    return live, compare
 
 
 def main(argv: List[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     today = dt.datetime.now(dt.timezone.utc).date()
-    out = run(today)
-    write_json(OUT_PATH, out)
-    m = out["metrics"]
-    logger.info("Model %s | SPY %s | EW %s", json.dumps(m["model"]), json.dumps(m["SPY"]), json.dumps(m["EW"]))
+    live, compare = run(today)
+    write_json(OUT_PATH, live)
+    write_json(COMPARE_PATH, compare)
+    for name, r in compare["rules"].items():
+        logger.info("Rules %s | pre-tax %s | after tax %s | trades %s", name, json.dumps(r["metrics"]["model"]),
+                    json.dumps(r["after_tax"]), json.dumps(r["trades"]))
+    logger.info("SPY after tax %s", json.dumps(compare["spy_after_tax"]))
+    logger.info("Decision %s", json.dumps(compare["decision"]))
     return 0
 
 
