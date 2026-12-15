@@ -136,6 +136,19 @@ def fetch(tickers: Iterable[str], start: dt.date, downloader=None, actions: bool
 # ----------------------------------------------------------------------------
 # Price history (shared by the live review and the historical test)
 # ----------------------------------------------------------------------------
+def real_split(ratio: float) -> bool:
+    """True for ordinary split ratios (2, 3, 3/2, 5/4, 1/8 ...); False for the odd factors Yahoo lists for
+    spin-offs (1.158, 2.376 ...), which change the price history but not the share count."""
+    if not ratio or ratio <= 0:
+        return False
+    for x in (ratio, 1.0 / ratio):
+        for q in (1, 2, 3, 4):
+            v = x * q
+            if round(v) >= 1 and abs(v - round(v)) < 0.005 * v:
+                return True
+    return False
+
+
 class HistPrices:
     """Daily history with fast 'last value on or before a day' lookups.
 
@@ -189,11 +202,12 @@ class HistPrices:
         """Adjusted close / close: grows by (1 + dividend yield) on each ex-dividend day."""
         return self._at(self._dfac, ticker, day)[1] or 1.0
 
-    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date) -> float:
-        """Product of split ratios effective after d0 and on or before d1."""
+    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date, real_only: bool = False) -> float:
+        """Product of split ratios effective after d0 and on or before d1. With real_only, only ordinary
+        split ratios count, not the odd factors Yahoo lists for spin-offs (they change no share count)."""
         f = 1.0
         for d, r in self._splits.get(ticker, []):
-            if d0 < d <= d1:
+            if d0 < d <= d1 and (not real_only or real_split(r)):
                 f *= r
         return f
 
@@ -216,5 +230,5 @@ class Market:
     def momentum(self, ticker: str) -> Optional[float]:
         return self.hp.momentum(ticker, self.day)
 
-    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date) -> float:
-        return self.hp.split_factor(ticker, d0, min(d1, self.day))
+    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date, real_only: bool = False) -> float:
+        return self.hp.split_factor(ticker, d0, min(d1, self.day), real_only)

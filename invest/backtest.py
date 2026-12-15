@@ -2,7 +2,7 @@
 Historical test of the rule sets on point-in-time data.
 
     python -m invest.backtest        # needs SEC_USER_AGENT; writes site/data/backtest.json
-                                     # (the live rules) and site/data/backtest-compare.json (1.1 vs 2.0)
+                                     # (the live rules) and site/data/backtest-compare.json (1.1, 2.0 and 2.1)
 
 - Reviews on every 15 March and 15 September from 2012 to the last one before today, run by the same
   code as the live job (screen.py and portfolio.py), once per rule set (invest/rules.py), on the
@@ -745,7 +745,7 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         return cache[day]
 
     results: Dict[str, Dict[str, Any]] = {}
-    for rules in (rules_mod.V1_1, rules_mod.V2_0):
+    for rules in (rules_mod.V1_1, rules_mod.V2_0, rules_mod.V2_1):
         res = simulate(reviews, end, universe_on, facts, hp, rules, fx, inputs_on)
         add_benchmarks(res["curve"], hp)
         results[rules.name] = res
@@ -756,6 +756,15 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         for p in res["curve"]:
             p["SPY_after_tax"] = spy_at.get(p["date"])
     start_day, end_day = days[0], days[-1]
+    held = []          # every priced member at the first review, equal-weighted and never sold: no stock picking
+    for t in universe_on(reviews[0])["ticker"]:
+        d0, a0 = hp.adj_at(t, reviews[0])
+        a1 = hp.adj_at(t, end_day)[1]
+        if d0 is not None and (reviews[0] - d0).days <= 10 and a0 and a1:
+            held.append(a1 / a0)
+    hold_years = (end_day - reviews[0]).days / 365.25
+    ew_hold = {"cagr": float(np.mean(held)) ** (1 / hold_years) - 1 if held and hold_years > 0 else None,
+               "companies": len(held)}
 
     def after_tax(liquidation: float) -> Dict[str, Any]:
         years = (end_day - start_day).days / 365.25
@@ -814,12 +823,24 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         "switch_to_2_0": bool(a20 - a11 >= 0.01),
         "real_money": bool(a20 >= aspy - 0.005 and dd20 >= ddspy - 0.05),
     }
+    r21 = by_rules["2.1"]
+    a21 = r21["after_tax"]["cagr_inr"]
+    decision_2_1 = {
+        "chosen": "15 December 2026, by the owner, after this test had been run: rules 2.0's buying, never "
+                  "selling unless a stock leaves the S&P 500. The decision rule forbids judging a change on the "
+                  "results that prompted it, so 2.1 is judged on two years of live results.",
+        "after_tax_cagr_inr": a21, "gap_2_1_vs_spy": a21 - aspy,
+        "worst_fall": r21["metrics"]["model"]["max_drawdown"],
+        "ew_hold_from_first_review": ew_hold,
+    }
     merged = []
     c20 = {p["date"]: p for p in results["2.0"]["curve"]}
+    c21 = {p["date"]: p for p in results["2.1"]["curve"]}
     for p in results["1.1"]["curve"]:
-        q = c20.get(p["date"], {})
+        q, q21 = c20.get(p["date"], {}), c21.get(p["date"], {})
         merged.append({"date": p["date"], "r11": p["model"], "r11_after_tax": p["after_tax"],
                        "r20": q.get("model"), "r20_after_tax": q.get("after_tax"),
+                       "r21": q21.get("model"), "r21_after_tax": q21.get("after_tax"),
                        "EW": p["EW"], "SPY": p.get("SPY"), "SPY_after_tax": p.get("SPY_after_tax")})
     compare = dict(meta, **{
         "fx": FX_TICKER if fx_ok else "unavailable (tax worked out in dollars)",
@@ -828,7 +849,8 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
                             "notes": "Tax paid out of each sale; losses carried forward without expiry; "
                                      "dividends taxed as received and reinvested; surcharge, trading "
                                      "costs and new money not modelled."},
-        "spy_after_tax": spy_after, "rules": by_rules, "decision": decision, "curve": merged,
+        "spy_after_tax": spy_after, "rules": by_rules, "decision": decision, "decision_2_1": decision_2_1,
+        "curve": merged,
     })
     active = by_rules[rules_mod.active().name]
     live = dict(meta, **{

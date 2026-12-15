@@ -13,7 +13,11 @@ TODAY = dt.date(2026, 12, 13)
 
 
 def test_rule_sets():
-    assert R.active().name == config.ACTIVE_RULES == "2.0"
+    assert R.active().name == config.ACTIVE_RULES == "2.1"
+    assert list(R.ALL) == ["1.1", "2.0", "2.1"]
+    assert R.V2_1.sell_only_forced and R.V2_1.trim_above is None and not R.V2_0.sell_only_forced
+    assert (R.V2_1.buy_pct, R.V2_1.profit_buy_top, R.V2_1.momentum_bottom, R.V2_1.issuance_top) == \
+        (R.V2_0.buy_pct, R.V2_0.profit_buy_top, R.V2_0.momentum_bottom, R.V2_0.issuance_top)   # same buying
     assert R.V1_1.portfolio_size == config.PORTFOLIO_SIZE and R.V1_1.keep_pct == config.KEEP_PERCENTILE
     assert R.V2_0.portfolio_size == 30 and R.V2_0.confirm_reviews == 2 and R.V2_0.keep_pct == 40.0
 
@@ -49,6 +53,8 @@ def test_cash_ebit_and_share_count_change():
     assert m["ebit_ttm"] == 80.0 and m["cash"] == 50.0
     assert (m["shares_now"], m["shares_then"]) == (104.0, 100.0)
     assert (m["shares_now_date"], m["shares_then_date"]) == ("2026-10-20", "2025-10-20")
+    assert m["shares"] == 104.0 and m["shares_date"] == "2026-10-20"
+    assert m["share_history"] == [["2025-10-20", 100.0], ["2026-04-20", 102.0]]
     assert sec.share_count_change({"facts": {"dei": {}}}, TODAY) is None
 
 

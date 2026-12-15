@@ -168,7 +168,7 @@ def test_saved_inputs_reproduce_the_test(tmp_path):
     from invest.run import _clean
     data = synthetic_inputs()
     live, compare = bt.evaluate(data, dt.date(2013, 6, 28))
-    assert set(compare["rules"]) == {"1.1", "2.0"} and compare["reviews_count"] == 3
+    assert set(compare["rules"]) == {"1.1", "2.0", "2.1"} and compare["reviews_count"] == 3
     bt.save_inputs(data, tmp_path / "cache")
     back = bt.load_inputs(tmp_path / "cache")
     assert back["secmap"] == data["secmap"] and back["sectors"] == data["sectors"] and back["facts"] == data["facts"]

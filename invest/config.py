@@ -1,7 +1,7 @@
 """
 Settings of the Investment quality portfolio, and the fixed values of rules 1.1 (2026-12-13).
 
-Rules 2.0, live since 15 December 2026, are defined in invest/rules.py; they keep 1.1's universe,
+Rules 2.0 and 2.1 (live since 15 December 2026) are defined in invest/rules.py; they keep 1.1's universe,
 data checks and review dates. Rule values were chosen from published research before any data was
 looked at and are not tuned. Changing one is a new version of the strategy, recorded in RULES.md.
 Version 1.1 measures profitability with operating cash flow instead of gross profit, because SEC
@@ -10,9 +10,10 @@ filings do not report gross profit for about a quarter of the universe (see RULE
 
 RULES_VERSION = "1.1 (2026-12-13)"
 
-# The rule set the live job uses: "1.1" (the values in this file) or "2.0" (see invest/rules.py).
-# 2.0 since 15 December 2026: it passed the switch test fixed before the historical test (RULES.md).
-ACTIVE_RULES = "2.0"
+# The rule set the live job uses: "1.1" (the values in this file), "2.0" or "2.1" (see invest/rules.py).
+# 2.0 from 15 December 2026 (it passed the switch test fixed before the historical test, RULES.md);
+# 2.1 from later that day, at the owner's request: 2.0's buying, never selling unless a stock leaves the index.
+ACTIVE_RULES = "2.1"
 
 # Universe: current S&P 500 members, minus sectors whose cash-flow and debt figures are not comparable.
 EXCLUDED_SECTORS = {"Financials", "Real Estate"}

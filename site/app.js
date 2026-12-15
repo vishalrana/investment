@@ -281,19 +281,21 @@
 
   function renderCompare(c) {
     $("bt-section").hidden = false;
-    const r2 = c.rules["2.0"] || {}, r1 = c.rules["1.1"] || {};
-    const m2 = r2.metrics || {}, m1 = r1.metrics || {};
-    const d = c.decision || {};
-    $("bt-summary").innerHTML = `<p>Both rule sets run on the same ${c.reviews_count} reviews from ${fmtDate(c.first_review)} to ` +
+    const r21 = c.rules["2.1"] || {}, r2 = c.rules["2.0"] || {}, r1 = c.rules["1.1"] || {};
+    const m21 = r21.metrics || {}, m2 = r2.metrics || {}, m1 = r1.metrics || {};
+    const d = c.decision || {}, d21 = c.decision_2_1 || {}, ewh = d21.ew_hold_from_first_review || {};
+    $("bt-summary").innerHTML = `<p>All rule sets run on the same ${c.reviews_count} reviews from ${fmtDate(c.first_review)} to ` +
       `${fmtDate(c.last_review)}, valued to ${fmtDate(c.end)}. Each review used only SEC figures filed before that date and the ` +
       `S&amp;P 500 members on that date. Growth of 100, before tax:</p>`;
-    lineChart($("bt-chart"), c.curve, [["r20", "Rules 2.0", "var(--accent)", 2.4], ["r11", "Rules 1.1", "#3d6fb6"],
-      ["EW", "Equal-weight universe", "#b5b4ad"], ["SPY", "SPY", "var(--spy)"]]);
+    const series = [["r21", "Rules 2.1 (live)", "var(--accent)", 2.4], ["r20", "Rules 2.0", "#3d6fb6"], ["r11", "Rules 1.1", "#7b8794"],
+      ["EW", "Equal-weight universe", "#b5b4ad"], ["SPY", "SPY", "var(--spy)"]];
+    lineChart($("bt-chart"), c.curve, series.filter((s) => c.curve.some((p) => p[s[0]] != null)));
     const row = (label, s, afterTax) => s && s.cagr != null ? `<tr><td>${label}</td><td class="num">${pct(s.cagr)}</td>` +
       `<td class="num">${afterTax == null ? "–" : pct(afterTax)}</td><td class="num">${share(s.volatility, 1)}</td>` +
       `<td class="num">${pct(s.max_drawdown)}</td><td class="num">${num(s.sharpe, 2)}</td></tr>` : "";
     $("bt-metrics").innerHTML = "<tr><th></th><th class='num'>Yearly return, $, before tax</th><th class='num'>Yearly return, ₹, after tax</th>" +
       "<th class='num'>Volatility</th><th class='num'>Worst fall</th><th class='num'>Sharpe</th></tr>" +
+      row("Rules 2.1 (live)", m21.model, r21.after_tax && r21.after_tax.cagr_inr) +
       row("Rules 2.0", m2.model, r2.after_tax && r2.after_tax.cagr_inr) + row("Rules 1.1", m1.model, r1.after_tax && r1.after_tax.cagr_inr) +
       row("Equal-weight universe", m1.EW) + row("SPY held throughout", m1.SPY, c.spy_after_tax && c.spy_after_tax.cagr_inr) +
       row(`QUAL (from ${fmtDate(m1.QUAL && m1.QUAL.start)})`, m1.QUAL);
@@ -303,23 +305,31 @@
       `(result ${gap(d.gap_2_0_vs_1_1)}: ${d.switch_to_2_0 ? "switched" : "not switched"}). Put real money behind it only if it is within ` +
       `0.5 points a year of SPY after tax, with a worst fall no more than 5 points deeper (result ${gap(d.gap_2_0_vs_spy)}: ` +
       `${d.real_money ? "met" : "not met, so an S&P 500 index fund holds the core and this model runs on paper or with a small share, judged again on two years of live results"}). ` +
-      [alpha("Rules 2.0", m2.model), alpha("Rules 1.1", m1.model)].filter(Boolean).join(" ") + " A t-value below about 2 means the difference could easily be luck.";
-    const y1 = {};
-    for (const r of r1.years || []) y1[r.year] = r;
+      (r21.metrics ? `Rules 2.1, chosen on 15 December 2026 after this test had been run, keeps 2.0's buying but sells only when a company leaves the S&P 500: ` +
+        `${gap(d21.gap_2_1_vs_spy)} against SPY after tax here. Most of that lead comes from gaps in the early data rather than stock picking: buying every one of the ` +
+        `${ewh.companies == null ? "–" : ewh.companies} companies with prices at the first review and never selling earned ${pct(ewh.cagr)} a year before tax, against ` +
+        `${pct(m1.SPY && m1.SPY.cagr)} for SPY. In the 15 December study, never selling trailed SPY from every later start (2014 to 2022), so 2.1 is judged on live results, not on this test. ` : "") +
+      [alpha("Rules 2.1", m21.model), alpha("Rules 2.0", m2.model), alpha("Rules 1.1", m1.model)].filter(Boolean).join(" ") +
+      " A t-value below about 2 means the difference could easily be luck.";
+    const byYear = (rs) => { const o = {}; for (const r of rs.years || []) o[r.year] = r; return o; };
+    const y21 = byYear(r21), y2 = byYear(r2), y1 = byYear(r1);
+    const base = (r21.years && r21.years.length ? r21.years : r2.years) || [];
     const yr = (v) => (v == null ? "–" : pct(v));
-    $("bt-years").innerHTML = "<tr><th>Year</th><th class='num'>Rules 2.0</th><th class='num'>Rules 1.1</th><th class='num'>Equal-weight</th><th class='num'>SPY</th></tr>" +
-      (r2.years || []).map((r) => `<tr><td>${r.year}${r.partial ? " (part)" : ""}</td><td class="num ${cls(r.model)}">${yr(r.model)}</td>` +
-        `<td class="num">${yr((y1[r.year] || {}).model)}</td><td class="num">${yr(r.EW)}</td><td class="num">${yr(r.SPY)}</td></tr>`).join("");
-    const t2 = r2.trades || {}, t1 = r1.trades || {}, cov = r2.coverage || {}, tax = c.tax_assumptions || {};
+    $("bt-years").innerHTML = "<tr><th>Year</th><th class='num'>Rules 2.1</th><th class='num'>Rules 2.0</th><th class='num'>Rules 1.1</th><th class='num'>Equal-weight</th><th class='num'>SPY</th></tr>" +
+      base.map((r) => { const v = (y21[r.year] || {}).model; return `<tr><td>${r.year}${r.partial ? " (part)" : ""}</td><td class="num ${cls(v)}">${yr(v)}</td>` +
+        `<td class="num">${yr((y2[r.year] || {}).model)}</td><td class="num">${yr((y1[r.year] || {}).model)}</td><td class="num">${yr(r.EW)}</td><td class="num">${yr(r.SPY)}</td></tr>`; }).join("");
+    const t21 = r21.trades || {}, t2 = r2.trades || {}, t1 = r1.trades || {}, cov = r2.coverage || {}, tax = c.tax_assumptions || {};
     const years = (days) => (days == null ? "–" : num(days / 365.25, 1));
-    $("bt-notes").textContent = `Rules 2.0 sold ${share(t2.sold_per_year)} of the portfolio a year and held its median stock ${years(t2.median_holding_days)} years; ` +
+    $("bt-notes").textContent = (r21.trades ? `Rules 2.1 sold ${t21.closed} holdings in the whole period, all of them companies that left the index. ` : "") +
+      `Rules 2.0 sold ${share(t2.sold_per_year)} of the portfolio a year and held its median stock ${years(t2.median_holding_days)} years; ` +
       `${share(t2.long_term_share)} of its sales were long-term for Indian tax (rules 1.1: ${share(t1.sold_per_year)}, ${years(t1.median_holding_days)} years, ${share(t1.long_term_share)}). ` +
       `Tax: ${share(tax.short_term, 1)} on gains held 24 months or less and on dividends, ${share(tax.long_term, 1)} on longer ones, in rupees; losses carried forward; ` +
       `SPY pays the same dividend tax and its gains tax when sold at the end. ` +
       `Coverage: on average ${num(cov.traced_avg, 0)} of ${num(cov.members_avg, 0)} index members could be traced to SEC filings and prices, ` +
       `and ${num(cov.scored_avg, 0)} of ${num(cov.active_avg, 0)} eligible companies were scored. Companies later taken over or bankrupt are mostly missing, ` +
-      `which flatters both rule sets and the equal-weight universe more than SPY and QUAL. Not included: trading costs, the tax surcharge, new money ` +
-      `and the bankruptcy sell between reviews. One 15-year path is a small sample; both rule sets were fixed before this test was run.`;
+      `which flatters the rule sets and the equal-weight universe more than SPY and QUAL, and flatters never selling most. Market values use the latest ` +
+      `cover-page share count, adjusted for later stock splits, with counts filed in the wrong unit rescaled (fixed 15 December 2026). Not included: trading costs, ` +
+      `the tax surcharge, new money and the bankruptcy sell between reviews. One 15-year path is a small sample; 1.1 and 2.0 were fixed before this test was run, 2.1 after.`;
   }
 
   function renderBacktest(bt, cmp) {

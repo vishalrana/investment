@@ -92,7 +92,7 @@ def test_full_run_creates_portfolio_and_site_data(tmp_path, monkeypatch):
     assert state["last_review"]["excluded_sector"] == 10
     assert state["inception_date"] == "2026-12-11"
     assert 0 < len(state["positions"]) <= 30
-    assert state["rules_version"] == R.V2_0.version and state["portfolio_size"] == 30
+    assert state["rules_version"] == R.active().version and state["portfolio_size"] == 30
     assert all(p["sector"] != "Financials" for p in state["positions"])
     assert set(state["benchmarks"]) == {"SPY", "QUAL"}
     assert state["history"][-1]["portfolio"] == 100.0
@@ -133,11 +133,11 @@ def test_switch_from_other_rules_archives_old_portfolio(tmp_path, monkeypatch):
     assert run.main([]) == 0          # no review due under the old dates: the switch forces one
     today = dt.datetime.now(dt.timezone.utc).date().isoformat()
     state = json.loads((tmp_path / "state.json").read_text())
-    assert state["rules_version"] == R.V2_0.version and state["positions"]
+    assert state["rules_version"] == R.active().version and state["positions"]
     assert state["previous"] == {"rules_version": R.V1_1.version, "inception_date": "2026-12-11",
                                  "until": today, "file": f"data/archive/state-rules-1.1-until-{today}.json"}
     assert json.loads((tmp_path / "archive" / f"state-rules-1.1-until-{today}.json").read_text()) == old
-    assert state["status"]["message"].startswith("Switched to rules 2.0")
+    assert state["status"]["message"].startswith(f"Switched to rules {R.active().name}")
 
 
 def test_failed_switch_keeps_saved_portfolio(tmp_path, monkeypatch):

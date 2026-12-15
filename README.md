@@ -4,7 +4,7 @@ A long-term quality portfolio of 30 US large caps, kept separate from the `stock
 
 - **What it does:** twice a year (15 March, 15 September) it screens the S&P 500 for profitable, cash-backed, sensibly priced, not over-indebted companies and keeps a 30-stock model portfolio whose sector weights follow the market. Between reviews it only tracks prices, the 24-month tax dates and bankruptcy filings.
 - **Website:** https://investment-nine-beta.vercel.app (Vercel project `investment`). A static page in `site/` that shows what to do now, the holdings, performance against SPY and QUAL, the full latest ranking and the closed positions.
-- **Rules:** version 2.0 since 15 December 2026, fixed in [`RULES.md`](RULES.md) and `invest/rules.py` (shared settings in `invest/config.py`). They are not tuned. Version 1.1 ran from 13 to 15 December 2026; its portfolio is archived in `site/data/archive/`.
+- **Rules:** version 2.1 since 15 December 2026 (version 2.0's buying; a holding is sold only when it leaves the S&P 500), fixed in [`RULES.md`](RULES.md) and `invest/rules.py` (shared settings in `invest/config.py`). They are not tuned. Versions 1.1 (13 to 15 December 2026) and 2.0 (15 December 2026) are archived in `site/data/archive/`.
 
 ## How it runs
 
@@ -19,7 +19,7 @@ A review that would rest on incomplete data (more than 5% of SEC or price reques
 
 ## Historical test
 
-`.github/workflows/backtest.yml` (run by hand) puts both rule sets (1.1 and 2.0) through every review since March 2012: same code, S&P 500 members on each date, only SEC figures filed before each review, and Indian tax on every sale and dividend. Results go to `site/data/backtest-compare.json` (both rule sets, SPY after tax and the decision check) and `site/data/backtest.json` (the active rules), and to the site's "Historical test" section, with SPY, QUAL and an equal-weight portfolio of every scored company for comparison. Companies later taken over or bankrupt are mostly missing from the data, so read the model against the equal-weight universe first.
+`.github/workflows/backtest.yml` (run by hand) puts all three rule sets (1.1, 2.0 and 2.1) through every review since March 2012: same code, S&P 500 members on each date, only SEC figures filed before each review, and Indian tax on every sale and dividend. Results go to `site/data/backtest-compare.json` (all rule sets, SPY after tax, the decision check and an equal-weight buy-and-hold of every company priced at the first review) and `site/data/backtest.json` (the active rules), and to the site's "Historical test" section, with SPY, QUAL and an equal-weight portfolio of every scored company for comparison. Companies later taken over or bankrupt are mostly missing from the data, so read the model against the equal-weight universe first.
 
 `.github/workflows/export-data.yml` (run by hand) saves everything the historical test downloads (S&P 500 lists, SEC company facts, prices from 2009, style funds and Fama-French factors) to the `backtest-data` branch, so studies can rerun the test offline with `invest.backtest.load_inputs` and `evaluate`.
 

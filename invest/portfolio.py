@@ -123,7 +123,7 @@ def review(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, toda
            rules: Optional[rules_mod.Rules] = None) -> Dict[str, Any]:
     """Apply the fixed rules to the scored table. Returns a summary of what changed."""
     rules = rules or rules_mod.active()
-    if rules.name == "2.0":
+    if rules.value_measure == "ev":            # rules 2.0 and 2.1
         return review_v2(state, table, price_date, today, rules)
     start_actions = len(state["actions"])
     nav_now = nav(state)
@@ -229,7 +229,8 @@ def review_v2(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, t
     """Rules 2.0 (long hold): sell only after `confirm_reviews` reviews in a row outside the keep zone;
     winners under 24 months are held through rank slips but not through repeated gate failures;
     trim positions above `trim_above` of the portfolio from long-term shares; fill sector slots set in
-    proportion to market value from the top 20% of each sector."""
+    proportion to market value from the top 20% of each sector. Rules 2.1 (sell_only_forced) keeps every
+    holding until it leaves the S&P 500, whatever its rank, checks, sector label or size."""
     start_actions = len(state["actions"])
     nav_now = nav(state)
     rows = {int(r.cik): r for r in table.itertuples(index=False)}
@@ -239,6 +240,12 @@ def review_v2(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, t
         row = rows.get(int(p["cik"]))
         if row is None:
             sell(state, p, today, "left the S&P 500")
+            continue
+        if rules.sell_only_forced:
+            p["ticker"], p["name"], p["sector"] = row.ticker, row.name, row.sector
+            if bool(row.scored):
+                p["composite_pct"], p["passes"] = _r(row.composite_pct), bool(row.keepable)
+            p["strikes"], p["gate_strikes"], p["status"], p["sell_after"], p["note"] = 0, 0, "hold", None, None
             continue
         if bool(row.excluded):
             sell(state, p, today, f"now classed as {row.sector}, which the rules exclude")

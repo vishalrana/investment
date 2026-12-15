@@ -434,6 +434,14 @@ def company_metrics(company_facts: Optional[Dict[str, Any]], today: dt.date) -> 
         "share_source": share_src,
         "cash": bs.get("cash"),
     })
+    if share_src == "cover" and shares:
+        # The cover count is as of its own date; screen.build_table applies later splits and checks its unit.
+        counts = cover_share_counts(company_facts)
+        newest = max(counts, key=lambda c: (c[2], c[0])) if counts else None
+        if newest is not None and abs(newest[1] - shares) <= 1e-6 * shares:
+            out["shares_date"] = newest[0].isoformat()
+            out["share_history"] = [[c[0].isoformat(), c[1]] for c in counts
+                                    if c is not newest and (newest[0] - c[0]).days <= 3 * 365]
     ebit = ttm(gaap, EBIT_TAGS, today)
     out["ebit_ttm"] = ebit.value if ebit else None
     change = share_count_change(company_facts, today)

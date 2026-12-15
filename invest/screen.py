@@ -39,6 +39,29 @@ def _per_ev(x: Optional[float], ev: Optional[float]) -> Optional[float]:
     return math.inf if x > 0 else None   # more cash than market value and debt together: cheapest
 
 
+# Market value = cover-page share count x price on the review date. An S&P 500 company's value lies far
+# inside this range; a count that implies a value outside it was filed in the wrong unit.
+MIN_MARKET_VALUE, MAX_MARKET_VALUE = 1e8, 8e12
+
+
+def repaired_shares(ticker: str, shares: float, m: Mapping[str, Any], price: float, market: Any) -> Optional[float]:
+    """The cover-page count is as of its own date: apply ordinary splits since then (Apple, Sep 2020: a
+    quarter of its value otherwise). If the value it implies is impossible (AMD's August 2012 count was
+    filed in millions of shares), rescale by a power of 1,000, picking the unit closest to the company's
+    other cover counts of the last three years; None if no unit fits."""
+    d0 = dt.date.fromisoformat(m["shares_date"])
+    sh = shares * market.split_factor(ticker, d0, market.day, real_only=True)
+    if MIN_MARKET_VALUE <= price * sh <= MAX_MARKET_VALUE:
+        return sh
+    others = [c * market.split_factor(ticker, dt.date.fromisoformat(d), market.day, real_only=True)
+              for d, c in (m.get("share_history") or [])]
+    ref = float(np.median(others)) if others else None
+    options = [sh / k for k in (1e6, 1e3, 1e-3, 1e-6) if MIN_MARKET_VALUE <= price * sh / k <= MAX_MARKET_VALUE]
+    if not options:
+        return None
+    return min(options, key=lambda x: abs(math.log(x / ref))) if ref else options[0]
+
+
 def build_table(universe: pd.DataFrame, metrics: Mapping[int, Dict[str, Any]],
                 closes: Mapping[str, Optional[float]], market: Any = None) -> pd.DataFrame:
     """One row per company with the raw inputs and the ratios.
@@ -55,6 +78,8 @@ def build_table(universe: pd.DataFrame, metrics: Mapping[int, Dict[str, Any]],
             missing.append("price")
             price = None
         shares = m.get("shares")
+        if market is not None and shares and price and m.get("shares_date"):
+            shares = repaired_shares(u.ticker, shares, m, price, market)
         mcap = price * shares if (price and shares) else None
         assets = m.get("assets")
         ocf = m.get("ocf_ttm")
