@@ -802,9 +802,9 @@
   "warnings": []
  },
  "previous": {
-  "rules_version": "1.0 (frozen 2026-12-13)",
+  "rules_version": "1.1 (2026-12-13)",
   "inception_date": "2026-12-11",
   "until": "2026-12-15",
-  "file": "data/archive/state-rules-1.0-until-2026-12-15.json"
+  "file": "data/archive/state-rules-1.1-until-2026-12-15.json"
  }
 }
