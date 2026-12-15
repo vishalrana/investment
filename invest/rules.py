@@ -1,8 +1,9 @@
 """
 The rule sets the engine can run. Each is fixed; changing one means a new version recorded in RULES.md.
 
-1.1 is the set the live job has used since 13 December 2026. 2.0 is the long-hold set specified in the
-research doc "Improving the investment engine" on 13 December 2026 and frozen before it was tested.
+1.1 ran the live portfolio from 13 to 15 December 2026. 2.0 is the long-hold set specified in the
+research doc "Improving the investment engine" on 13 December 2026 and frozen before it was tested; it
+passed the switch test fixed beforehand and runs the live portfolio since 15 December 2026.
 config.ACTIVE_RULES chooses the one the live job uses; the historical test runs both.
 """
 from __future__ import annotations

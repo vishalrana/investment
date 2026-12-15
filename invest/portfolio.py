@@ -31,8 +31,10 @@ def next_review_due(today: dt.date) -> dt.date:
 
 
 def new_state(today: dt.date, rules: Optional[rules_mod.Rules] = None) -> Dict[str, Any]:
+    rules = rules or rules_mod.active()
     return {
-        "rules_version": (rules or rules_mod.active()).version,
+        "rules_version": rules.version,
+        "portfolio_size": rules.portfolio_size,
         "created": today.isoformat(),
         "inception_date": None,
         "next_review_due": today.isoformat(),
@@ -386,7 +388,7 @@ def update_values(state: Dict[str, Any], prices) -> List[str]:
 def scheduled_sells(state: Dict[str, Any], today: dt.date) -> None:
     for p in list(state["positions"]):
         if p.get("status") == "tax_hold" and p.get("sell_after") and _date(p["sell_after"]) <= today:
-            sell(state, p, today, "24-month mark passed; it had slipped below the keep line at the last review")
+            sell(state, p, today, "24-month mark passed; it was outside the keep zone at the last review")
 
 
 def apply_events(state: Dict[str, Any], events: Dict[str, List[Dict[str, Any]]], today: dt.date) -> None:

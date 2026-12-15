@@ -8,6 +8,12 @@ import pytest
 from invest import config, portfolio, screen, sec
 from invest.prices import Prices
 
+
+@pytest.fixture(autouse=True)
+def rules_1_1(monkeypatch):
+    """These tests describe rules 1.1, whichever set the live job runs."""
+    monkeypatch.setattr(config, "ACTIVE_RULES", "1.1")
+
 TODAY = dt.date(2026, 12, 13)
 
 

@@ -13,7 +13,7 @@ TODAY = dt.date(2026, 12, 13)
 
 
 def test_rule_sets():
-    assert R.active().name == config.ACTIVE_RULES == "1.1"
+    assert R.active().name == config.ACTIVE_RULES == "2.0"
     assert R.V1_1.portfolio_size == config.PORTFOLIO_SIZE and R.V1_1.keep_pct == config.KEEP_PERCENTILE
     assert R.V2_0.portfolio_size == 30 and R.V2_0.confirm_reviews == 2 and R.V2_0.keep_pct == 40.0
 
@@ -291,3 +291,29 @@ def test_simulate_rules_2_end_to_end():
     assert res["tax"]["liquidation_value"] <= res["curve"][-1]["model"] + 1e-9
     values, liquidation = bt.index_after_tax([dt.date(2012, 3, 15), dt.date(2013, 6, 28)], hp, lambda d: 80.0)
     assert values[-1] > 100 and liquidation < values[-1]
+
+
+# --------------------------------------------------------------------------- live prices
+def test_live_price_fetch_with_splits_and_market():
+    from invest import prices as pm
+    idx = pd.bdate_range("2025-11-03", "2026-12-11")
+    adj = 100.0 * 1.001 ** np.arange(len(idx))
+    split = np.where(idx == pd.Timestamp("2026-06-01"), 2.0, 0.0)
+    calls = []
+
+    def dl(tickers, start, actions=False):
+        calls.append((list(tickers), actions))
+        cols = pd.MultiIndex.from_product([["Adj Close", "Close", "Stock Splits"], tickers])
+        return pd.DataFrame(np.column_stack([adj, adj, split]), index=idx, columns=cols)
+
+    px = pm.fetch(["AAA"], dt.date(2025, 11, 1), downloader=dl, actions=True)
+    assert calls == [(["AAA"], True)] and px.missing == []
+    m = px.market(dt.date(2026, 12, 11))
+    assert m.split_factor("AAA", dt.date(2025, 12, 1), dt.date(2026, 12, 1)) == 2.0
+    assert m.split_factor("AAA", dt.date(2026, 7, 1), dt.date(2026, 12, 1)) == 1.0
+    s = pd.Series(adj, index=idx)
+    expected = s[:"2026-11-11"].iloc[-1] / s[:"2025-12-11"].iloc[-1] - 1
+    assert m.momentum("AAA") == pytest.approx(expected)
+    # the historical test reads the same history the same way
+    hp = bt.HistPrices(px.adj, px.close, None, px.splits)
+    assert bt.Market(hp, dt.date(2026, 12, 11)).momentum("AAA") == pytest.approx(expected)

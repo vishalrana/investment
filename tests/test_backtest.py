@@ -6,7 +6,13 @@ import pandas as pd
 import pytest
 
 from invest import backtest as bt
-from invest import sec
+from invest import config, sec
+
+
+@pytest.fixture(autouse=True)
+def rules_1_1(monkeypatch):
+    """These tests describe rules 1.1, whichever set the live job runs."""
+    monkeypatch.setattr(config, "ACTIVE_RULES", "1.1")
 
 SECTORS = ["Industrials", "Information Technology", "Health Care"]
 

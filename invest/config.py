@@ -1,8 +1,9 @@
 """
-Fixed rules of the Investment quality portfolio (version 1.1, 2026-12-13).
+Settings of the Investment quality portfolio, and the fixed values of rules 1.1 (2026-12-13).
 
-These values were chosen from published research before any data was looked at and are not tuned.
-Changing any of them is a new version of the strategy: bump RULES_VERSION and record why in RULES.md.
+Rules 2.0, live since 15 December 2026, are defined in invest/rules.py; they keep 1.1's universe,
+data checks and review dates. Rule values were chosen from published research before any data was
+looked at and are not tuned. Changing one is a new version of the strategy, recorded in RULES.md.
 Version 1.1 measures profitability with operating cash flow instead of gross profit, because SEC
 filings do not report gross profit for about a quarter of the universe (see RULES.md).
 """
@@ -10,7 +11,8 @@ filings do not report gross profit for about a quarter of the universe (see RULE
 RULES_VERSION = "1.1 (2026-12-13)"
 
 # The rule set the live job uses: "1.1" (the values in this file) or "2.0" (see invest/rules.py).
-ACTIVE_RULES = "1.1"
+# 2.0 since 15 December 2026: it passed the switch test fixed before the historical test (RULES.md).
+ACTIVE_RULES = "2.0"
 
 # Universe: current S&P 500 members, minus sectors whose cash-flow and debt figures are not comparable.
 EXCLUDED_SECTORS = {"Financials", "Real Estate"}
@@ -44,6 +46,8 @@ MIN_SCORED_SHARE = 0.70          # abort if fewer than 70% of the universe can b
 MIN_UNIVERSE_SIZE = 480          # sanity check on the S&P 500 list
 DEBT_LOOKBACK_DAYS = 400         # borrowings tagged within this window count as current evidence of debt
 DEBT_FREE_MAX_NONEQUITY = 0.70   # treat "no borrowings tagged" as debt-free only if equity >= 30% of assets
+PRICE_HISTORY_DAYS = 700         # rules 2.0: 12-month price trend, and share counts compared across splits
+MIN_TREND_SHARE = 0.90           # rules 2.0: abort if under 90% of scored companies have a 12-month trend
 
 # Benchmarks the model portfolio is tracked against.
 BENCHMARKS = ("SPY", "QUAL")

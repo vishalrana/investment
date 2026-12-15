@@ -2,9 +2,11 @@
 import datetime as dt
 import json
 
+import numpy as np
 import pandas as pd
 
-from invest import run, universe
+from invest import portfolio, run, universe
+from invest import rules as R
 from invest import prices as price_mod
 from invest.prices import Prices
 
@@ -55,24 +57,33 @@ class FakeSec:
         return {"cik": str(cik), "filings": {"recent": {"form": [], "filingDate": [], "items": [], "accessionNumber": []}}}
 
 
-def fake_fetch(tickers, start, downloader=None):
-    dates = pd.to_datetime(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"])
+def fake_fetch(tickers, start, downloader=None, actions=False):
+    """Daily closes from September 2025, so rules 2.0 can read a 12-month trend; each ticker drifts
+    at its own rate."""
+    dates = pd.bdate_range("2025-09-01", "2026-12-11")
+    t = np.arange(len(dates))
     data = {}
-    for t in sorted(set(tickers)):
-        base = 100.0 + (sum(map(ord, t)) % 50)
-        data[t] = [base * (1 + 0.01 * i) for i in range(len(dates))]
+    for tk in sorted(set(tickers)):
+        h = sum(map(ord, tk))
+        data[tk] = (100.0 + h % 50) * np.exp(((h * 7) % 11 - 5) / 4000.0 * t)
     df = pd.DataFrame(data, index=dates)
-    return Prices(close=df, adj=df.copy(), missing=[])
+    splits = pd.DataFrame(0.0, index=dates, columns=df.columns) if actions else pd.DataFrame()
+    return Prices(close=df, adj=df.copy(), missing=[], splits=splits)
 
 
-def test_full_run_creates_portfolio_and_site_data(tmp_path, monkeypatch):
+def use_tmp(tmp_path, monkeypatch, universe_fn=None):
     monkeypatch.setattr(run, "STATE_PATH", tmp_path / "state.json")
     monkeypatch.setattr(run, "REVIEW_PATH", tmp_path / "review-latest.json")
     monkeypatch.setattr(run, "ARCHIVE_DIR", tmp_path / "reviews")
-    monkeypatch.setattr(universe, "load_sp500", fake_universe)
+    monkeypatch.setattr(run, "STATE_ARCHIVE_DIR", tmp_path / "archive")
+    monkeypatch.setattr(universe, "load_sp500", universe_fn or fake_universe)
     monkeypatch.setattr(price_mod, "fetch", fake_fetch)
     monkeypatch.setattr(run.sec, "SecClient", FakeSec)
     monkeypatch.setattr(run.config, "MAX_FILING_AGE_DAYS", 100000)   # synthetic filings never go stale
+
+
+def test_full_run_creates_portfolio_and_site_data(tmp_path, monkeypatch):
+    use_tmp(tmp_path, monkeypatch)
 
     assert run.main(["--force-review"]) == 0
     state = json.loads((tmp_path / "state.json").read_text())
@@ -80,11 +91,14 @@ def test_full_run_creates_portfolio_and_site_data(tmp_path, monkeypatch):
     assert state["last_review"]["universe"] == 40
     assert state["last_review"]["excluded_sector"] == 10
     assert state["inception_date"] == "2026-12-11"
-    assert 0 < len(state["positions"]) <= 25
+    assert 0 < len(state["positions"]) <= 30
+    assert state["rules_version"] == R.V2_0.version and state["portfolio_size"] == 30
     assert all(p["sector"] != "Financials" for p in state["positions"])
     assert set(state["benchmarks"]) == {"SPY", "QUAL"}
     assert state["history"][-1]["portfolio"] == 100.0
-    assert review["ranking"] and all("composite_pct" in r for r in review["ranking"])
+    assert review["ranking"] and all("composite_pct" in r and "mom" in r for r in review["ranking"])
+    assert sum(x["slots"] for x in review["sectors"]) == 30
+    assert review["coverage"]["with_trend"] == review["coverage"]["scored"] > 0
     assert state["status"]["ok"] is True
     # second run, no review due: nothing breaks, nothing trades
     n_actions = len(state["actions"])
@@ -108,3 +122,32 @@ def test_failed_review_leaves_portfolio_untouched(tmp_path, monkeypatch):
     assert state["positions"] == [] and state["cash"] == 100.0
     assert state["status"]["ok"] is False and "not applied" in state["status"]["message"]
     assert not (tmp_path / "review-latest.json").exists()
+
+
+def test_switch_from_other_rules_archives_old_portfolio(tmp_path, monkeypatch):
+    use_tmp(tmp_path, monkeypatch)
+    old = portfolio.new_state(dt.date(2026, 12, 13), R.V1_1)
+    old["inception_date"], old["next_review_due"] = "2026-12-11", "2027-03-15"
+    (tmp_path / "state.json").write_text(json.dumps(old))
+
+    assert run.main([]) == 0          # no review due under the old dates: the switch forces one
+    today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert state["rules_version"] == R.V2_0.version and state["positions"]
+    assert state["previous"] == {"rules_version": R.V1_1.version, "inception_date": "2026-12-11",
+                                 "until": today, "file": f"data/archive/state-rules-1.1-until-{today}.json"}
+    assert json.loads((tmp_path / "archive" / f"state-rules-1.1-until-{today}.json").read_text()) == old
+    assert state["status"]["message"].startswith("Switched to rules 2.0")
+
+
+def test_failed_switch_keeps_saved_portfolio(tmp_path, monkeypatch):
+    def broken(session=None):
+        raise RuntimeError("list unavailable")
+
+    use_tmp(tmp_path, monkeypatch, broken)
+    old = portfolio.new_state(dt.date(2026, 12, 13), R.V1_1)
+    (tmp_path / "state.json").write_text(json.dumps(old))
+    before = (tmp_path / "state.json").read_text()
+    assert run.main([]) == 2
+    assert (tmp_path / "state.json").read_text() == before
+    assert not (tmp_path / "archive").exists()

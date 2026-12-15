@@ -40,6 +40,7 @@ import requests
 
 from invest import config, portfolio, screen, sec, universe
 from invest import rules as rules_mod
+from invest.prices import HistPrices, Market  # noqa: F401 - shared with the live review
 from invest.run import DATA, write_json
 
 logger = logging.getLogger("invest.backtest")
@@ -129,90 +130,6 @@ def unsplit_closes(close: pd.DataFrame, splits: pd.DataFrame) -> pd.DataFrame:
     incl = ratio.iloc[::-1].cumprod().iloc[::-1]      # product of ratios on or after each day
     after = incl / ratio                                # strictly after each day
     return close * after
-
-
-class HistPrices:
-    """Daily history with fast 'last value on or before a day' lookups.
-
-    adj: split- and dividend-adjusted closes (total return); raw: closes as traded at the time (market
-    value); close: split-adjusted closes, so adj / close isolates dividends; splits: split ratios."""
-
-    def __init__(self, adj: pd.DataFrame, raw: pd.DataFrame, close: Optional[pd.DataFrame] = None,
-                 splits: Optional[pd.DataFrame] = None):
-        self._adj = {t: self._arrays(adj[t]) for t in adj.columns}
-        self._raw = {t: self._arrays(raw[t]) for t in raw.columns}
-        self._dfac: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
-        if close is not None:
-            fac = adj / close.reindex(index=adj.index, columns=adj.columns)
-            self._dfac = {t: self._arrays(fac[t]) for t in fac.columns}
-        self._splits: Dict[str, List[Tuple[dt.date, float]]] = {}
-        if splits is not None:
-            for t in splits.columns:
-                s = splits[t].dropna()
-                s = s[s > 0]
-                if len(s):
-                    self._splits[t] = [(pd.Timestamp(d).date(), float(v)) for d, v in s.items()]
-
-    @staticmethod
-    def _arrays(s: pd.Series) -> Tuple[np.ndarray, np.ndarray]:
-        s = s.dropna()
-        s = s[s > 0]
-        return pd.to_datetime(s.index).values.astype("datetime64[D]"), s.values.astype(float)
-
-    @staticmethod
-    def _at(table: Dict[str, Tuple[np.ndarray, np.ndarray]], ticker: str,
-            day: dt.date) -> Tuple[Optional[dt.date], Optional[float]]:
-        a = table.get(ticker)
-        if a is None or not len(a[0]):
-            return None, None
-        i = int(np.searchsorted(a[0], np.datetime64(day, "D"), side="right")) - 1
-        if i < 0:
-            return None, None
-        return a[0][i].astype(object), float(a[1][i])
-
-    def adj_at(self, ticker: str, day: dt.date):
-        return self._at(self._adj, ticker, day)
-
-    def raw_at(self, ticker: str, day: dt.date):
-        return self._at(self._raw, ticker, day)
-
-    def first_date(self, ticker: str) -> Optional[dt.date]:
-        a = self._adj.get(ticker)
-        return a[0][0].astype(object) if a is not None and len(a[0]) else None
-
-    def dfac_at(self, ticker: str, day: dt.date) -> float:
-        """Adjusted close / close: grows by (1 + dividend yield) on each ex-dividend day."""
-        return self._at(self._dfac, ticker, day)[1] or 1.0
-
-    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date) -> float:
-        """Product of split ratios effective after d0 and on or before d1."""
-        f = 1.0
-        for d, r in self._splits.get(ticker, []):
-            if d0 < d <= d1:
-                f *= r
-        return f
-
-    def momentum(self, ticker: str, day: dt.date) -> Optional[float]:
-        """Total return from 12 months to 1 month before `day` (the month before is skipped)."""
-        a, b = day - dt.timedelta(days=365), day - dt.timedelta(days=30)
-        d0, v0 = self.adj_at(ticker, a)
-        d1, v1 = self.adj_at(ticker, b)
-        if d0 is None or d1 is None or (a - d0).days > 10 or (b - d1).days > 10 or not v0:
-            return None
-        return v1 / v0 - 1.0
-
-
-class Market:
-    """Price history seen from one review day, in the shape screen.build_table expects."""
-
-    def __init__(self, hp: HistPrices, day: dt.date):
-        self.hp, self.day = hp, day
-
-    def momentum(self, ticker: str) -> Optional[float]:
-        return self.hp.momentum(ticker, self.day)
-
-    def split_factor(self, ticker: str, d0: dt.date, d1: dt.date) -> float:
-        return self.hp.split_factor(ticker, d0, min(d1, self.day))
 
 
 class AsOf:

@@ -13,7 +13,7 @@
     <div class="brand">
       <span class="label">investment</span>
       <h1>Quality portfolio</h1>
-      <p class="sub">25 profitable, cash-backed, sensibly priced S&amp;P 500 companies · reviewed every 15 March and 15 September · held for years</p>
+      <p class="sub">30 profitable, cash-backed, sensibly priced S&amp;P 500 companies · sector weights follow the market · reviewed every 15 March and 15 September · held for years</p>
     </div>
     <p class="disclaimer">Model portfolio for personal research. Not investment advice.</p>
   </div>
@@ -44,6 +44,7 @@
   <section>
     <h2>Latest review</h2>
     <div id="review-summary"></div>
+    <details id="sectors-box" hidden><summary>Sector slots (in proportion to each sector's market value)</summary><div class="table-wrap"><table id="sectors"></table></div></details>
     <div class="toggle"><label><input type="checkbox" id="show-all"> Show every scored company, not only those that pass</label></div>
     <div class="table-wrap"><table id="ranking"></table></div>
     <details id="unscored-box"><summary>Companies that could not be scored</summary><div class="table-wrap"><table id="unscored"></table></div></details>
@@ -65,25 +66,27 @@
   </section>
 
   <section>
-    <h2>The rules (fixed)</h2>
+    <h2>The rules (version 2.0, fixed)</h2>
     <ol class="rules">
       <li><b>Universe:</b> current S&amp;P 500 members, excluding Financials and Real Estate (their cash-flow and debt figures are not comparable with other companies').</li>
-      <li><b>Quality check</b> from the latest SEC filings. A company must pass all four:
+      <li><b>Buy checks</b> from the latest SEC filings and prices. A company must pass all six:
         <ul>
           <li>net income over the last 12 months is positive;</li>
           <li>operating cash flow is at least as large as net income;</li>
           <li>operating cash flow ÷ total assets is in the top 40% of its sector;</li>
-          <li>debt ÷ total assets is not in the worst 20% of its sector.</li>
+          <li>debt ÷ total assets is not in the worst 20% of its sector;</li>
+          <li>its price return over 12 months, skipping the latest month, is not in the bottom 30% of its sector;</li>
+          <li>its share count did not grow faster than the top 20% of its sector over 12 months (adjusted for splits; unknown counts pass).</li>
         </ul></li>
-      <li><b>Ranking:</b> half cash profitability (operating cash flow ÷ assets), half book-to-market (cheapness), each as a percentile within the sector.</li>
-      <li><b>Portfolio:</b> 25 stocks, equal amounts, at most 5 per sector.</li>
-      <li><b>Buying:</b> only companies that pass and rank in the top 20%. If fewer than needed, the next-best passing companies above the keep line fill the rest.</li>
-      <li><b>Keeping:</b> a holding stays while it passes the check and ranks in the top 50%.</li>
-      <li><b>Selling:</b> only at a review. A failed check means sell. A holding that only slipped in rank, is in profit and is not yet past 24 months is held until the day after its 24-month mark (Indian long-term capital gains: 12.5% instead of your slab rate).</li>
+      <li><b>Ranking, within each sector:</b> half cash profitability (operating cash flow ÷ assets), half value: the average of EBIT ÷ enterprise value and operating cash flow ÷ enterprise value. Enterprise value = market value + debt − cash and short-term investments.</li>
+      <li><b>Portfolio:</b> 30 stocks. Each sector gets slots in proportion to the market value of its scored companies, at least one each. Equal amounts at purchase, no rebalancing. A holding above 10% of the portfolio is trimmed back, from shares held over 24 months only.</li>
+      <li><b>Buying:</b> only companies in the top 20% of their sector that pass every buy check. A slot its sector cannot fill goes to the best such company elsewhere; otherwise it stays in cash.</li>
+      <li><b>Keeping:</b> a holding stays while it ranks in the top 60% of its sector, its cash profitability is in the top 60% of its sector, and it passes the profit, cash and debt checks.</li>
+      <li><b>Selling:</b> only at a review, and only after two reviews in a row outside the keep zone (the first puts it on watch). A holding in profit that is not yet past 24 months is held to the day after its 24-month mark (Indian long-term capital gains: 12.5% instead of your slab rate), unless it failed a keep check (profit, cash, cash profitability, debt) at both reviews. A company that leaves the S&amp;P 500 is sold at the review.</li>
       <li><b>Between reviews:</b> sell only on a bankruptcy filing (8-K item 1.03); a restatement warning (item 4.02) is flagged for you to check.</li>
-      <li><b>Not used:</b> stop-losses, price targets, earnings blackouts, momentum, current ratio.</li>
+      <li><b>Not used:</b> stop-losses, price targets, earnings blackouts, current ratio.</li>
     </ol>
-    <p class="note">Based on Ball et al. (2016) and Foerster, Tsagarelis &amp; Wang (2017) on cash-based profitability, Novy-Marx (2013) on profitability and value, Novy-Marx &amp; Velikov (2016) on buy/hold spreads, and MSCI's quality index practice. The cut-offs are round numbers chosen in advance and never tuned. Version 1.1 measures profitability with operating cash flow because SEC filings don't report gross profit for about a quarter of these companies.</p>
+    <p class="note">Based on Ball et al. (2016) and Foerster, Tsagarelis &amp; Wang (2017) on cash-based profitability, Gray &amp; Vogel (2012) on enterprise multiples, Asness, Moskowitz &amp; Pedersen (2013) on combining value with 12-month price trends, Pontiff &amp; Woodgate (2008) on share issuance, and Novy-Marx &amp; Velikov (2016) on buy/hold spreads. The cut-offs are round numbers chosen in advance and never tuned. Version 2.0 was frozen on 13 December 2026 before it was tested, and replaced version 1.1 on 15 December 2026 after the historical test: it beat 1.1 by 2.8 points a year after Indian tax, but trailed SPY by 1.6 points. By the rule fixed before the test, that means an S&amp;P 500 index fund for the core and this model on paper or with a small share. See RULES.md.</p>
   </section>
 </main>
 
