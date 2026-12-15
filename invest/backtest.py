@@ -23,6 +23,7 @@ Not modelled: trading costs, the 8-K bankruptcy sell between reviews, surcharge,
 from __future__ import annotations
 
 import datetime as dt
+import gzip
 import io
 import json
 import logging
@@ -55,6 +56,15 @@ HISTORY_URLS = tuple(
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANYFACTS_ZIP_URL = "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip"
 BENCHMARKS = ("SPY", "QUAL")
+# Kept with the exported inputs for wider studies (equal-weight S&P 500 and style funds); not used by run().
+STUDY_TICKERS = ("RSP", "MTUM", "VLUE", "USMV", "SPLV", "IWM", "QQQ", "IWD", "IWF")
+FACTOR_URLS = {
+    "ff5_daily.zip": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
+                     "F-F_Research_Data_5_Factors_2x3_daily_CSV.zip",
+    "momentum_daily.zip": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
+                          "F-F_Momentum_Factor_daily_CSV.zip",
+}
+EXPORT_START = dt.date(2009, 1, 1)   # prices from here; members on the 15th of every month from 2010
 RF_TICKER = "^IRX"   # 13-week Treasury bill yield, for Sharpe ratios and alpha
 FX_TICKER = "INR=X"  # rupees per US dollar, for Indian tax
 ST_RATE = 0.312      # short-term gains (held 24 months or less): 30% slab + 4% cess
@@ -576,7 +586,23 @@ def download_companyfacts(client: sec.SecClient, path: Path) -> zipfile.ZipFile:
 # ----------------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------------
-def run(today: dt.date) -> Dict[str, Any]:
+def _trace(ticker: str, by_ticker: Dict[str, Any], secmap: Dict[str, Tuple[int, str]]
+           ) -> Optional[Tuple[str, int, str]]:
+    for cand in (ticker, RENAMES.get(ticker)):
+        if not cand:
+            continue
+        if cand in by_ticker:
+            r = by_ticker[cand]
+            return cand, int(r.cik), r.name
+        if cand in secmap:
+            return cand, secmap[cand][0], secmap[cand][1].title()
+    return None
+
+
+def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra_tickers: Iterable[str] = (),
+           factors: bool = False) -> Dict[str, Any]:
+    """Everything the historical test reads from the network: the S&P 500 lists, SEC tickers, sectors and
+    company facts for every company that was a member on one of `dates`, and prices from `price_start`."""
     session = requests.Session()
     client = sec.SecClient()
     current = universe.load_sp500(session)
@@ -586,23 +612,10 @@ def run(today: dt.date) -> Dict[str, Any]:
               for v in (client.get_json(SEC_TICKERS_URL) or {}).values()}
     logger.info("Membership history %s to %s; SEC ticker list %d", history["date"].iat[0],
                 history["date"].iat[-1], len(secmap))
-
-    def trace(ticker: str) -> Optional[Tuple[str, int, str]]:
-        for cand in (ticker, RENAMES.get(ticker)):
-            if not cand:
-                continue
-            if cand in by_ticker:
-                r = by_ticker[cand]
-                return cand, int(r.cik), r.name
-            if cand in secmap:
-                return cand, secmap[cand][0], secmap[cand][1].title()
-        return None
-
-    reviews = review_dates(START_YEAR, today - dt.timedelta(days=1))
     all_tickers = set(current["ticker"])
-    for day in reviews:
+    for day in dates:
         all_tickers |= set(members_on(history, day) or [])
-    traced = {t: trace(t) for t in sorted(all_tickers)}
+    traced = {t: _trace(t, by_ticker, secmap) for t in sorted(all_tickers)}
     sectors = {int(r.cik): r.sector for r in current.itertuples(index=False)}
     for t, hit in traced.items():
         if hit and hit[1] not in sectors:
@@ -613,6 +626,89 @@ def run(today: dt.date) -> Dict[str, Any]:
             sic = pd.to_numeric(subs.get("sic"), errors="coerce")
             sectors[hit[1]] = sic_sector(None if pd.isna(sic) else int(sic))
     logger.info("Tickers: %d seen, %d traced to a CIK", len(traced), sum(v is not None for v in traced.values()))
+
+    ciks = sorted({hit[1] for hit in traced.values() if hit and sectors.get(hit[1]) not in config.EXCLUDED_SECTORS})
+    zpath = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "companyfacts.zip"
+    facts: Dict[int, Dict[str, Any]] = {}
+    with download_companyfacts(client, zpath) as zf:
+        names = set(zf.namelist())
+        for cik in ciks:
+            name = f"CIK{cik:010d}.json"
+            if name in names:
+                facts[cik] = slim(json.loads(zf.read(name)))
+    logger.info("SEC facts for %d of %d companies", len(facts), len(ciks))
+
+    yahoo = sorted({hit[0] for hit in traced.values() if hit} | set(BENCHMARKS) | {RF_TICKER, FX_TICKER}
+                   | set(extra_tickers))
+    close, adj, splits = fetch_prices(yahoo, price_start)
+    data = {"today": today, "current": current, "history": history, "secmap": secmap, "sectors": sectors,
+            "facts": facts, "close": close, "adj": adj, "splits": splits, "factors": {}}
+    if factors:
+        for name, url in FACTOR_URLS.items():
+            try:
+                r = session.get(url, timeout=120)
+                if r.status_code == 200:
+                    data["factors"][name] = r.content
+            except requests.RequestException as e:
+                logger.warning("Factor file %s not downloaded: %r", name, e)
+    return data
+
+
+def save_inputs(data: Dict[str, Any], folder: Path) -> None:
+    """Writes gather()'s result so the test can be rerun without the network (load_inputs)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    meta = {"today": data["today"].isoformat(), "current": data["current"].to_dict(orient="records"),
+            "history": [{"date": d.isoformat(), "tickers": list(t)}
+                        for d, t in zip(data["history"]["date"], data["history"]["tickers"])],
+            "secmap": {k: list(v) for k, v in data["secmap"].items()},
+            "sectors": {str(k): v for k, v in data["sectors"].items()}}
+    with gzip.open(folder / "meta.json.gz", "wt", encoding="utf-8") as f:
+        json.dump(meta, f)
+    with gzip.open(folder / "facts.json.gz", "wt", encoding="utf-8") as f:
+        json.dump({str(k): v for k, v in data["facts"].items()}, f)
+    for name in ("close", "adj", "splits"):
+        data[name].to_csv(folder / f"{name}.csv.gz", compression={"method": "gzip", "mtime": 0})
+    for name, blob in data["factors"].items():
+        (folder / name).write_bytes(blob)
+
+
+def load_inputs(folder: Path) -> Dict[str, Any]:
+    with gzip.open(folder / "meta.json.gz", "rt", encoding="utf-8") as f:
+        meta = json.load(f)
+    with gzip.open(folder / "facts.json.gz", "rt", encoding="utf-8") as f:
+        facts = {int(k): v for k, v in json.load(f).items()}
+    frames = {}
+    for name in ("close", "adj", "splits"):
+        df = pd.read_csv(folder / f"{name}.csv.gz", index_col=0)
+        df.index = pd.to_datetime(df.index)
+        frames[name] = df.astype(float)
+    history = pd.DataFrame({"date": [dt.date.fromisoformat(r["date"]) for r in meta["history"]],
+                            "tickers": [r["tickers"] for r in meta["history"]]})
+    return {"today": dt.date.fromisoformat(meta["today"]), "current": pd.DataFrame(meta["current"]),
+            "history": history, "secmap": {k: (int(v[0]), str(v[1])) for k, v in meta["secmap"].items()},
+            "sectors": {int(k): v for k, v in meta["sectors"].items()}, "facts": facts,
+            "factors": {p.name: p.read_bytes() for p in folder.glob("*.zip")}, **frames}
+
+
+def run(today: dt.date) -> Dict[str, Any]:
+    reviews = review_dates(START_YEAR, today - dt.timedelta(days=1))
+    return evaluate(gather(today, reviews, dt.date(START_YEAR - 1, 1, 1)), today)
+
+
+def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
+    """The historical test of both rule sets on gathered (or loaded) inputs; no network."""
+    current, history, secmap, sectors, facts = (data["current"], data["history"], data["secmap"],
+                                                data["sectors"], data["facts"])
+    by_ticker = {r.ticker: r for r in current.itertuples(index=False)}
+
+    def trace(ticker: str) -> Optional[Tuple[str, int, str]]:
+        return _trace(ticker, by_ticker, secmap)
+
+    reviews = review_dates(START_YEAR, today - dt.timedelta(days=1))
+    all_tickers = set(current["ticker"])
+    for day in reviews:
+        all_tickers |= set(members_on(history, day) or [])
+    traced = {t: trace(t) for t in sorted(all_tickers)}
 
     def universe_on(day: dt.date) -> pd.DataFrame:
         names = members_on(history, day)
@@ -629,19 +725,8 @@ def run(today: dt.date) -> Dict[str, Any]:
         df.attrs["members"] = len(names)
         return df
 
-    ciks = sorted({hit[1] for hit in traced.values() if hit and sectors.get(hit[1]) not in config.EXCLUDED_SECTORS})
-    zpath = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "companyfacts.zip"
-    facts: Dict[int, Dict[str, Any]] = {}
-    with download_companyfacts(client, zpath) as zf:
-        names = set(zf.namelist())
-        for cik in ciks:
-            name = f"CIK{cik:010d}.json"
-            if name in names:
-                facts[cik] = slim(json.loads(zf.read(name)))
-    logger.info("SEC facts for %d of %d companies", len(facts), len(ciks))
-
+    close, adj, splits = data["close"], data["adj"], data["splits"]
     yahoo = sorted({hit[0] for hit in traced.values() if hit} | set(BENCHMARKS) | {RF_TICKER, FX_TICKER})
-    close, adj, splits = fetch_prices(yahoo, dt.date(START_YEAR - 1, 1, 1))
     raw = unsplit_closes(close, splits)
     hp = HistPrices(adj, raw, close, splits)
     priced = sum(hp.first_date(t) is not None for t in yahoo)
@@ -758,6 +843,13 @@ def run(today: dt.date) -> Dict[str, Any]:
 def main(argv: List[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     today = dt.datetime.now(dt.timezone.utc).date()
+    if "--export" in argv:     # python -m invest.backtest --export DIR: save the inputs for offline studies
+        folder = Path(argv[argv.index("--export") + 1])
+        dates = [dt.date(y, m, 15) for y in range(EXPORT_START.year + 1, today.year + 1) for m in range(1, 13)
+                 if dt.date(y, m, 15) < today]
+        save_inputs(gather(today, dates, EXPORT_START, STUDY_TICKERS, factors=True), folder)
+        logger.info("Inputs saved to %s", folder)
+        return 0
     live, compare = run(today)
     write_json(OUT_PATH, live)
     write_json(COMPARE_PATH, compare)

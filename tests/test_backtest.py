@@ -140,3 +140,40 @@ def test_simulate_end_to_end():
     assert res["curve"][0]["QUAL"] is None and res["curve"][-1]["QUAL"] is not None
     s = bt.stats(res["curve"], "model")
     assert s["total_return"] > 0 and "beta" in s
+
+
+def synthetic_inputs():
+    rows = [{"ticker": f"T{i}", "name": f"Company {i}", "sector": SECTORS[i % 3], "sub_industry": "",
+             "cik": i, "source": "test"} for i in range(1, 31)]
+    current = pd.DataFrame(rows)
+    idx = pd.bdate_range("2011-01-03", "2013-06-28")
+    t = np.arange(len(idx))
+    data = {tk: 50 + 0.02 * t * (1 + (j % 5) / 10) for j, tk in enumerate(current["ticker"])}
+    data["SPY"] = 100 + 0.03 * t
+    data["QUAL"] = pd.Series(50 + 0.02 * t, index=idx).where(idx >= pd.Timestamp("2012-07-18")).values
+    data["INR=X"] = 50 + 0.001 * t
+    data["^IRX"] = np.full(len(idx), 1.5)
+    adj = pd.DataFrame(data, index=idx)
+    splits = pd.DataFrame(0.0, index=idx, columns=adj.columns)
+    history = pd.DataFrame({"date": [dt.date(2012, 1, 3), dt.date(2013, 6, 1)],
+                            "tickers": [sorted(current["ticker"]), sorted(current["ticker"])]})
+    return {"today": dt.date(2013, 6, 28), "current": current, "history": history, "secmap": {"OLD": (99, "Old Co")},
+            "sectors": {i: SECTORS[i % 3] for i in range(1, 31)},
+            "facts": {i: bt.slim(synthetic_facts(i)) for i in range(1, 31)},
+            "close": adj.copy(), "adj": adj, "splits": splits, "factors": {"f.zip": b"PK-data"}}
+
+
+def test_saved_inputs_reproduce_the_test(tmp_path):
+    import json
+    from invest.run import _clean
+    data = synthetic_inputs()
+    live, compare = bt.evaluate(data, dt.date(2013, 6, 28))
+    assert set(compare["rules"]) == {"1.1", "2.0"} and compare["reviews_count"] == 3
+    bt.save_inputs(data, tmp_path / "cache")
+    back = bt.load_inputs(tmp_path / "cache")
+    assert back["secmap"] == data["secmap"] and back["sectors"] == data["sectors"] and back["facts"] == data["facts"]
+    assert back["factors"] == {"f.zip": b"PK-data"} and list(back["history"]["date"]) == list(data["history"]["date"])
+    pd.testing.assert_frame_equal(back["adj"], data["adj"], check_freq=False)
+    live2, compare2 = bt.evaluate(back, dt.date(2013, 6, 28))
+    dump = lambda x: json.dumps(_clean(x), sort_keys=True)
+    assert dump(compare2) == dump(compare) and dump(live2) == dump(live)

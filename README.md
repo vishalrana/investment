@@ -21,6 +21,8 @@ A review that would rest on incomplete data (more than 5% of SEC or price reques
 
 `.github/workflows/backtest.yml` (run by hand) puts both rule sets (1.1 and 2.0) through every review since March 2012: same code, S&P 500 members on each date, only SEC figures filed before each review, and Indian tax on every sale and dividend. Results go to `site/data/backtest-compare.json` (both rule sets, SPY after tax and the decision check) and `site/data/backtest.json` (the active rules), and to the site's "Historical test" section, with SPY, QUAL and an equal-weight portfolio of every scored company for comparison. Companies later taken over or bankrupt are mostly missing from the data, so read the model against the equal-weight universe first.
 
+`.github/workflows/export-data.yml` (run by hand) saves everything the historical test downloads (S&P 500 lists, SEC company facts, prices from 2009, style funds and Fama-French factors) to the `backtest-data` branch, so studies can rerun the test offline with `invest.backtest.load_inputs` and `evaluate`.
+
 `.github/workflows/apply-patch.yml` (run by hand) applies code patches uploaded to `patches/` through the GitHub website, runs the tests and commits the result.
 
 ## Secrets (GitHub → Settings → Secrets and variables → Actions)
