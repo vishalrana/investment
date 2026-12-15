@@ -1,7 +1,7 @@
 name: Historical test
 
-# Runs the current rules through every review since 2012 on point-in-time data and saves
-# site/data/backtest.json, which the site shows under "Historical test". Run it by hand.
+# Runs both rule sets through every review since 2012 on point-in-time data and saves
+# site/data/backtest.json (shown on the site) and site/data/backtest-compare.json. Run it by hand.
 on:
   workflow_dispatch:
 
@@ -39,7 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data/backtest.json
+          git add site/data/backtest.json site/data/backtest-compare.json
           if git diff --cached --quiet; then
             echo "No changes."
           else
