@@ -268,19 +268,20 @@ def test_scheduled_sell_and_events():
             "name": "x", "sector": "y"}
     state["positions"] = [dict(base, ticker="HOLD", status="tax_hold", sell_after="2028-12-12"),
                           dict(base, ticker="BK", cik=2, status="hold", sell_after=None),
-                          dict(base, ticker="RS", cik=3, status="hold", sell_after=None)]
+                          dict(base, ticker="RS", cik=3, status="hold", sell_after=None),
+                          dict(base, ticker="AU", cik=4, status="hold", sell_after=None)]
     state["cash"] = 0.0
     portfolio.scheduled_sells(state, dt.date(2028, 12, 16))
-    assert [p["ticker"] for p in state["positions"]] == ["BK", "RS"]
+    assert [p["ticker"] for p in state["positions"]] == ["BK", "RS", "AU"]
     assert state["closed"][0]["long_term"] is True
     events = {"BK": [{"date": "2028-12-01", "items": ["1.03"], "accn": "a1", "url": "u"}],
-              "RS": [{"date": "2028-12-02", "items": ["4.02"], "accn": "a2", "url": "u"}]}
+              "RS": [{"date": "2028-12-02", "items": ["4.02"], "accn": "a2", "url": "u"}],
+              "AU": [{"date": "2028-12-03", "items": ["4.01", "9.01"], "accn": "a3", "url": "u"}]}
     portfolio.apply_events(state, events, dt.date(2028, 12, 16))
     portfolio.apply_events(state, events, dt.date(2028, 12, 23))     # no duplicate alerts
-    assert [p["ticker"] for p in state["positions"]] == ["RS"]
-    assert len(state["alerts"]) == 2
-    assert {a["action"] for a in state["alerts"]} == {"sold", "check"}
-    assert state["cash"] == pytest.approx(10.0)
+    assert [p["ticker"] for p in state["positions"]] == ["AU"]           # a change of auditor only alerts
+    assert [(a["ticker"], a["action"]) for a in state["alerts"]] == [("BK", "sold"), ("RS", "sold"), ("AU", "check")]
+    assert state["cash"] == pytest.approx(15.0)
 
 
 def test_dates():

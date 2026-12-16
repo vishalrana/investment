@@ -36,9 +36,21 @@ REVIEW_DATES = ((3, 15), (9, 15))   # (month, day)
 # India: gains on US shares are long-term only when held for MORE than 24 months.
 LONG_TERM_MONTHS = 24
 
-# Hard events checked weekly between reviews (SEC Form 8-K item numbers).
-SELL_EVENT_ITEMS = {"1.03": "Bankruptcy or receivership"}
-ALERT_EVENT_ITEMS = {"4.02": "Earlier financial statements can no longer be relied on"}
+# Very bad events, checked weekly between reviews (SEC Form 8-K item numbers, and late-filing notices).
+# A sell event sells the holding at once, whatever the rules. An alert event can be harmless (a change of
+# stock exchange, a routine change of auditor), so it is shown on the site for the owner to judge.
+SELL_EVENT_ITEMS = {
+    "1.03": "Bankruptcy or receivership",
+    "4.02": "Earlier financial statements can no longer be relied on (restatement)",
+}
+ALERT_EVENT_ITEMS = {
+    "1.05": "Material cybersecurity incident",
+    "2.04": "Debt default or accelerated repayment",
+    "3.01": "Delisting notice or change of stock exchange",
+    "4.01": "Change of auditor",
+    "NT 10-K": "Annual report not filed on time",
+    "NT 10-Q": "Quarterly report not filed on time",
+}
 
 # Data quality: fail closed instead of publishing a review built on gaps.
 MAX_FILING_AGE_DAYS = 200        # latest reported period must end within this many days

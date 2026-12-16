@@ -11,7 +11,7 @@ A long-term quality portfolio of 30 US large caps, kept separate from the `stock
 `.github/workflows/weekly.yml` runs every Saturday (and on demand):
 
 1. Rolls each holding and the benchmarks forward to the latest close (total return, split-safe).
-2. Sells tax-hold positions whose 24-month date has passed, and checks each holding's new 8-K filings (item 1.03 sells; item 4.02 raises an alert).
+2. Sells tax-hold positions whose 24-month date has passed, and checks each holding's new 8-K filings (items 1.03 and 4.02 sell at once; items 1.05, 2.04, 3.01, 4.01 and late-filing notices raise an alert).
 3. When a review is due, or `force_review` is ticked: loads the S&P 500 list, SEC filings for ~400 companies and about two years of prices with split history, scores everything and applies the rules. If the active rules differ from those the saved portfolio was built under, it starts a new portfolio with an immediate review and archives the old one; if that review fails, nothing is saved.
 4. Commits `site/data/`. The page reads these files straight from this repository on GitHub, so the update shows within minutes without a new Vercel deploy (Vercel's Hobby plan does not deploy commits made by the bot). Vercel redeploys only when the page's code changes.
 

@@ -485,7 +485,8 @@ def _debt_last_seen(gaap: Dict[str, Any]) -> Dict[str, str]:
 
 
 def recent_8k_items(submissions: Optional[Dict[str, Any]], since: dt.date) -> List[Dict[str, Any]]:
-    """8-K filings on or after `since`: [{date, items:[...], accn, url}]."""
+    """8-K filings and late-filing notices on or after `since`: [{date, items:[...], accn, url}]. A notice
+    (form NT 10-K or NT 10-Q) comes through with its form name as its one item."""
     if not submissions:
         return []
     recent = ((submissions.get("filings") or {}).get("recent")) or {}
@@ -496,12 +497,13 @@ def recent_8k_items(submissions: Optional[Dict[str, Any]], since: dt.date) -> Li
     cik = int(submissions.get("cik") or 0)
     out = []
     for i, form in enumerate(forms):
-        if form not in ("8-K", "8-K/A") or i >= len(dates):
+        if form not in ("8-K", "8-K/A", "NT 10-K", "NT 10-Q") or i >= len(dates):
             continue
         filed = _d(dates[i])
         if filed < since:
             continue
-        its = [x.strip() for x in str(items[i] if i < len(items) else "").split(",") if x.strip()]
+        its = [form] if form.startswith("NT ") else \
+            [x.strip() for x in str(items[i] if i < len(items) else "").split(",") if x.strip()]
         accn = accns[i] if i < len(accns) else ""
         url = FILING_INDEX_URL.format(cik=cik, folder=accn.replace("-", ""), accn=accn) if accn else None
         out.append({"date": filed.isoformat(), "items": its, "accn": accn, "url": url})

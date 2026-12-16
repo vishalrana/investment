@@ -399,7 +399,8 @@ def scheduled_sells(state: Dict[str, Any], today: dt.date) -> None:
 
 
 def apply_events(state: Dict[str, Any], events: Dict[str, List[Dict[str, Any]]], today: dt.date) -> None:
-    """events: ticker -> 8-K filings since purchase. Bankruptcy sells; a restatement alerts."""
+    """events: ticker -> 8-K filings and late-filing notices since purchase. A very bad event
+    (config.SELL_EVENT_ITEMS: bankruptcy, restatement) sells at once; config.ALERT_EVENT_ITEMS alert."""
     seen = {a.get("accn") for a in state["alerts"]}
     for p in list(state["positions"]):
         for f in events.get(p["ticker"], []):

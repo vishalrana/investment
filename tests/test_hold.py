@@ -79,3 +79,14 @@ def test_rules_2_1_holds_until_the_stock_leaves_the_index():
     assert all(p["status"] == "hold" for p in state["positions"])
     assert not any(x["action"] in ("WATCH", "TAX_HOLD", "TRIM") for x in state["actions"])
     assert len(state["positions"]) == len(held) <= 30        # the freed slot is filled again
+
+
+def test_late_filing_notices_come_through_as_events():
+    from invest import sec
+    subs = {"cik": 5, "filings": {"recent": {
+        "form": ["8-K", "NT 10-K", "10-K", "8-K"],
+        "filingDate": ["2027-03-01", "2027-03-02", "2027-03-20", "2026-01-05"],
+        "items": ["4.02,9.01", "", "", "1.03"],
+        "accessionNumber": ["a1", "a2", "a3", "a4"]}}}
+    got = sec.recent_8k_items(subs, dt.date(2026, 12, 15))
+    assert [(g["accn"], g["items"]) for g in got] == [("a1", ["4.02", "9.01"]), ("a2", ["NT 10-K"])]
