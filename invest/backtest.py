@@ -7,8 +7,8 @@ Historical test of the rule sets on point-in-time data.
 - Reviews on every 15 March and 15 September from 2012 to the last one before today, run by the same
   code as the live job (screen.py and portfolio.py), once per rule set (invest/rules.py), on the
   same data.
-- Universe at each review: the S&P 500 members on that date (fja05680/sp500 history; Wikipedia's
-  current list after the history ends), traced to SEC CIKs and Yahoo prices where they still exist.
+- Universe at each review: the S&P 500 members on that date (fja05680/sp500 history, carried forward to
+  later tickers through its rename log; Wikipedia's current list after the history ends), traced to SEC CIKs and Yahoo prices where they still exist.
 - Fundamentals: SEC companyfacts, using only figures filed on or before the review date.
 - Prices: Yahoo Finance daily closes. Returns use adjusted closes; market value uses closes
   un-adjusted for later splits; momentum uses adjusted closes up to a month before the review.
@@ -53,10 +53,22 @@ logger = logging.getLogger("invest.backtest")
 OUT_PATH = DATA / "backtest.json"
 COMPARE_PATH = DATA / "backtest-compare.json"
 START_YEAR = 2012
-HISTORY_URLS = tuple(
-    f"https://raw.githubusercontent.com/fja05680/sp500/{branch}/"
-    "S%26P%20500%20Historical%20Components%20%26%20Changes%20(Updated).csv"
-    for branch in ("master", "main"))
+# S&P 500 membership history (fja05680/sp500). Since its rebuild of December 2026 the list uses the tickers
+# that traded on each day; its change log records every ticker change ("rename"), which carries each company
+# forward to its later ticker, as the historical test needs to trace companies through today's tickers.
+HISTORY_BASE = "https://raw.githubusercontent.com/fja05680/sp500/"
+HISTORY_URL = HISTORY_BASE + "master/S%26P%20500%20Historical%20Components.csv"
+RENAMES_URL = HISTORY_BASE + "master/inputs/sp500_changes.csv"
+# The list as it was before the rebuild (each company under its later ticker), pinned to its last update of
+# 7 September 2026: the list the tests of 13 to 16 December 2026 read. Used only if the rebuilt files fail.
+OLD_HISTORY_URL = (HISTORY_BASE + "a2430f2af0c79ddf0748e91de11bdeb1616ab5a7/"
+                   "S%26P%20500%20Historical%20Components%20%26%20Changes%20(Updated).csv")
+HISTORY_SOURCES = {
+    "rebuilt": "fja05680/sp500, S&P 500 Historical Components.csv (tickers that traded on each day, carried "
+               "forward to each company's later ticker through the list's rename log)",
+    "pinned": "fja05680/sp500 as of 7 September 2026, S&P 500 Historical Components & Changes (Updated).csv "
+              "(each company under its later ticker)",
+}
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANYFACTS_ZIP_URL = "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip"
 BENCHMARKS = ("SPY", "QUAL")
@@ -488,20 +500,65 @@ def calendar_years(curve: List[Dict[str, Any]], keys: Iterable[str]) -> List[Dic
 # ----------------------------------------------------------------------------
 # Data loading (network)
 # ----------------------------------------------------------------------------
-def load_history(session: requests.Session) -> pd.DataFrame:
-    """Rows of (date, tickers in the S&P 500 on that date), oldest first."""
-    for url in HISTORY_URLS:
+def later_ticker_map(changes_csv: str) -> Callable[[str, dt.date], str]:
+    """From the rebuilt list's change log: (ticker, day) -> the ticker the same company traded under last,
+    following each ticker change (reason "rename") that took effect after `day`."""
+    ch = pd.read_csv(io.StringIO(changes_csv), dtype=str)
+    ren = ch[(ch["reason"].str.strip() == "rename") & (ch["action"].str.strip() == "remove")]
+    nxt: Dict[str, List[Tuple[dt.date, str]]] = {}
+    for r in ren.itertuples(index=False):
+        d = pd.to_datetime(r.date, errors="coerce")
+        new = str(r.related or "").strip().upper()
+        if pd.isna(d) or not new or new == "NAN":
+            continue
+        nxt.setdefault(str(r.ticker).strip().upper(), []).append((d.date(), new))
+    for steps in nxt.values():
+        steps.sort()
+
+    def later(ticker: str, day: dt.date) -> str:
+        for _ in range(50):                       # a chain of renames, never a loop
+            step = next(((d, n) for d, n in nxt.get(ticker, ()) if d > day), None)
+            if step is None:
+                break
+            day, ticker = step
+        return ticker
+    return later
+
+
+def parse_history(text: str, later: Optional[Callable[[str, dt.date], str]] = None) -> pd.DataFrame:
+    """Rows of (date, sorted tickers as Yahoo spells them), oldest first, from a date,tickers file."""
+    raw = pd.read_csv(io.StringIO(text))
+    rows = []
+    for d, s in zip(pd.to_datetime(raw.iloc[:, 0], errors="coerce"), raw.iloc[:, 1].astype(str)):
+        if pd.isna(d):
+            continue
+        day = d.date()
+        names = [t.strip().upper() for t in s.split(",") if t.strip()]
+        if later is not None:
+            names = [later(t, day) for t in names]
+        rows.append((day, sorted({t.replace(".", "-") for t in names})))
+    return pd.DataFrame(rows, columns=["date", "tickers"]).sort_values("date").reset_index(drop=True)
+
+
+def load_history(session: requests.Session) -> Tuple[pd.DataFrame, str]:
+    """Rows of (date, tickers in the S&P 500 on that date), oldest first, each company under its later
+    ticker, and which list they came from (a key of HISTORY_SOURCES): the rebuilt list, or the list as it
+    was before the rebuild if the rebuilt files cannot be read."""
+    def get(url: str, min_size: int) -> Optional[str]:
         try:
             r = session.get(url, timeout=120)
         except requests.RequestException:
-            continue
-        if r.status_code == 200 and len(r.content) > 100_000:
-            raw = pd.read_csv(io.StringIO(r.text))
-            dates = pd.to_datetime(raw.iloc[:, 0], errors="coerce")
-            ticks = raw.iloc[:, 1].astype(str).map(
-                lambda s: sorted({t.strip().upper().replace(".", "-") for t in s.split(",") if t.strip()}))
-            df = pd.DataFrame({"date": dates.dt.date, "tickers": ticks}).dropna(subset=["date"])
-            return df.sort_values("date").reset_index(drop=True)
+            return None
+        return r.text if r.status_code == 200 and len(r.content) > min_size else None
+
+    text, log = get(HISTORY_URL, 100_000), get(RENAMES_URL, 10_000)
+    if text and log:
+        return parse_history(text, later_ticker_map(log)), "rebuilt"
+    old = get(OLD_HISTORY_URL, 100_000)
+    if old:
+        logger.warning("The rebuilt S&P 500 membership list could not be read; using the list as it was "
+                       "on 7 September 2026, before its rebuild.")
+        return parse_history(old), "pinned"
     raise RuntimeError("The historical S&P 500 membership file could not be downloaded.")
 
 
@@ -622,7 +679,7 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
     client = sec.SecClient()
     current = universe.load_sp500(session)
     by_ticker = {r.ticker: r for r in current.itertuples(index=False)}
-    history = load_history(session)
+    history, history_source = load_history(session)
     secmap = {str(v["ticker"]).upper().replace(".", "-"): (int(v["cik_str"]), str(v["title"]))
               for v in (client.get_json(SEC_TICKERS_URL) or {}).values()}
     logger.info("Membership history %s to %s; SEC ticker list %d", history["date"].iat[0],
@@ -682,6 +739,7 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
     close, adj, splits = fetch_prices(yahoo, price_start)
     data = {"today": today, "current": current, "history": history, "secmap": secmap, "sectors": sectors,
             "facts": facts, "close": close, "adj": adj, "splits": splits, "factors": {},
+            "history_source": history_source,
             "events": events, "events_meta": {"since": since.isoformat(), "companies": len(ciks),
                                               "read": len(events), "unread": unread}}
     if factors:
@@ -702,6 +760,7 @@ def save_inputs(data: Dict[str, Any], folder: Path) -> None:
             "history": [{"date": d.isoformat(), "tickers": list(t)}
                         for d, t in zip(data["history"]["date"], data["history"]["tickers"])],
             "secmap": {k: list(v) for k, v in data["secmap"].items()},
+            "history_source": data.get("history_source", "pinned"),
             "sectors": {str(k): v for k, v in data["sectors"].items()}}
     with gzip.open(folder / "meta.json.gz", "wt", encoding="utf-8") as f:
         json.dump(meta, f)
@@ -737,6 +796,7 @@ def load_inputs(folder: Path) -> Dict[str, Any]:
         events_meta = blob.get("meta") or {}
     return {"today": dt.date.fromisoformat(meta["today"]), "current": pd.DataFrame(meta["current"]),
             "events": events, "events_meta": events_meta,
+            "history_source": meta.get("history_source", "pinned"),   # exports before 26 December 2026
             "history": history, "secmap": {k: (int(v[0]), str(v[1])) for k, v in meta["secmap"].items()},
             "sectors": {int(k): v for k, v in meta["sectors"].items()}, "facts": facts,
             "factors": {p.name: p.read_bytes() for p in folder.glob("*.zip")}, **frames}
@@ -860,7 +920,7 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         "generated": today.isoformat(), "first_review": reviews[0].isoformat(),
         "last_review": reviews[-1].isoformat(), "end": end.isoformat() if end else None,
         "reviews_count": len(reviews),
-        "history_source": "fja05680/sp500 (S&P 500 Historical Components & Changes)",
+        "history_source": HISTORY_SOURCES.get(data.get("history_source") or "pinned", "fja05680/sp500"),
         "history_end": history["date"].iat[-1].isoformat(),
         "events": (dict(data.get("events_meta") or {}, modelled=True) if events is not None
                    else {"modelled": False}),

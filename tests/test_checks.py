@@ -253,3 +253,69 @@ def test_saved_inputs_keep_the_event_history(tmp_path):
     assert back["events"] == data["events"] and back["events_meta"] == data["events_meta"]
     assert json.dumps(bt.evaluate(back, dt.date(2013, 6, 28))[1]["rules"]["2.1"]["trades"], default=str) == \
         json.dumps(compare["rules"]["2.1"]["trades"], default=str)
+
+
+# ----------------------------------------------------------------------------
+# Membership history: the rebuilt point-in-time list, carried forward through its rename log
+# ----------------------------------------------------------------------------
+CHANGES = """date,action,ticker,company,reason,related,note,source
+2015-01-05,add,BB,Beta,rename,AA,,
+2015-01-05,remove,AA,Alpha,rename,BB,,
+2016-06-01,remove,XX,Gone Co,acquired,QQ,,
+2016-06-01,add,QQ,Quick,replacement,XX,,
+2020-03-02,add,CC,Gamma,rename,BB,,
+2020-03-02,remove,BB,Beta,rename,CC,,
+"""
+HISTORY = '''date,tickers
+2012-01-03,"AA,XX,BRK.B"
+2016-01-04,"BB,XX,BRK.B"
+2016-06-01,"BB,QQ,BRK.B"
+2021-01-04,"CC,QQ,BRK.B"
+'''
+
+
+def test_point_in_time_tickers_are_carried_to_the_later_ticker():
+    later = bt.later_ticker_map(CHANGES)
+    assert later("AA", dt.date(2012, 1, 3)) == "CC" and later("BB", dt.date(2016, 1, 4)) == "CC"
+    assert later("CC", dt.date(2021, 1, 4)) == "CC" and later("XX", dt.date(2012, 1, 3)) == "XX"
+    assert later("AA", dt.date(2015, 1, 5)) == "AA"        # a rename on the row's own date is already applied
+    hist = bt.parse_history(HISTORY, later)
+    assert [r for r in hist["tickers"]] == [["BRK-B", "CC", "XX"], ["BRK-B", "CC", "XX"],
+                                            ["BRK-B", "CC", "QQ"], ["BRK-B", "CC", "QQ"]]
+    assert bt.parse_history(HISTORY)["tickers"].iat[0] == ["AA", "BRK-B", "XX"]
+
+
+class FakeResponse:
+    def __init__(self, text, status=200):
+        self.text, self.status_code, self.content = text, status, text.encode()
+
+
+class FakeSession:
+    def __init__(self, pages):
+        self.pages = pages
+
+    def get(self, url, timeout=None):
+        return FakeResponse(self.pages[url]) if url in self.pages else FakeResponse("", 404)
+
+
+def test_load_history_prefers_the_rebuilt_list_and_falls_back_to_the_pinned_one(monkeypatch):
+    big = HISTORY + "\n" * 200_000                  # the loader expects a file of realistic size
+    log = CHANGES + "\n" * 20_000
+    hist, source = bt.load_history(FakeSession({bt.HISTORY_URL: big, bt.RENAMES_URL: log, bt.OLD_HISTORY_URL: big}))
+    assert source == "rebuilt" and hist["tickers"].iat[0] == ["BRK-B", "CC", "XX"]
+    hist, source = bt.load_history(FakeSession({bt.OLD_HISTORY_URL: big}))
+    assert source == "pinned" and hist["tickers"].iat[0] == ["AA", "BRK-B", "XX"]
+    with pytest.raises(RuntimeError):
+        bt.load_history(FakeSession({}))
+
+
+def test_saved_inputs_keep_the_history_source(tmp_path):
+    from tests.test_backtest import synthetic_inputs
+    data = synthetic_inputs()
+    data["history_source"] = "rebuilt"
+    live, compare = bt.evaluate(data, dt.date(2013, 6, 28))
+    assert compare["history_source"] == bt.HISTORY_SOURCES["rebuilt"]
+    bt.save_inputs(data, tmp_path / "cache")
+    assert bt.load_inputs(tmp_path / "cache")["history_source"] == "rebuilt"
+    del data["history_source"]                      # inputs exported before the rebuild
+    assert bt.evaluate(data, dt.date(2013, 6, 28))[1]["history_source"] == bt.HISTORY_SOURCES["pinned"]
