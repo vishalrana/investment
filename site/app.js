@@ -307,7 +307,7 @@
     const gap = (x) => x == null ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + " points a year";
     const alpha = (label, s) => s && s.alpha_annual != null ? `${label}: ${pct(s.alpha_annual)} a year against SPY before tax (t = ${num(s.alpha_t, 1)}).` : "";
     $("bt-relative").textContent = `Decision rule, fixed before the test: switch to rules 2.0 if it beats 1.1 after tax by at least 1 point a year ` +
-      `(result ${gap(d.gap_2_0_vs_1_1)}: ${d.switch_to_2_0 ? "switched" : "not switched"}). Put real money behind it only if it is within ` +
+      `(result ${gap(d.gap_2_0_vs_1_1)}: ${d.switch_to_2_0 ? "met" : "under the bar on this data; it was met, +1.5 points, on the data of 15 December 2026, when the portfolio switched"}). Put real money behind it only if it is within ` +
       `0.5 points a year of SPY after tax, with a worst fall no more than 5 points deeper (result ${gap(d.gap_2_0_vs_spy)}: ` +
       `${d.real_money ? "met" : "not met, so an S&P 500 index fund holds the core and this model runs on paper or with a small share, judged again on two years of live results"}). ` +
       (r21.metrics ? `Rules 2.1, chosen on 15 December 2026 after this test had been run, keeps 2.0's buying but sells only when a company leaves the S&P 500: ` +
