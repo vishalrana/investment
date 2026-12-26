@@ -23,6 +23,9 @@ logger = logging.getLogger(__name__)
 
 COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
+SUBMISSIONS_PAGE_URL = "https://data.sec.gov/submissions/{name}"     # older pages of a long filing history
+TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"       # every listed company: CIK and ticker
+EVENT_FORMS = ("8-K", "8-K/A", "NT 10-K", "NT 10-Q")
 FILING_INDEX_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/{accn}-index.htm"
 
 REPORT_FORMS = {
@@ -484,20 +487,15 @@ def _debt_last_seen(gaap: Dict[str, Any]) -> Dict[str, str]:
     return dict(sorted(seen.items(), key=lambda kv: kv[1], reverse=True)[:6])
 
 
-def recent_8k_items(submissions: Optional[Dict[str, Any]], since: dt.date) -> List[Dict[str, Any]]:
-    """8-K filings and late-filing notices on or after `since`: [{date, items:[...], accn, url}]. A notice
-    (form NT 10-K or NT 10-Q) comes through with its form name as its one item."""
-    if not submissions:
-        return []
-    recent = ((submissions.get("filings") or {}).get("recent")) or {}
-    forms = recent.get("form") or []
-    dates = recent.get("filingDate") or []
-    items = recent.get("items") or []
-    accns = recent.get("accessionNumber") or []
-    cik = int(submissions.get("cik") or 0)
+def _event_rows(cols: Dict[str, Any], cik: int, since: dt.date) -> List[Dict[str, Any]]:
+    """8-K filings and late-filing notices on or after `since` in one block of SEC's filing columns."""
+    forms = cols.get("form") or []
+    dates = cols.get("filingDate") or []
+    items = cols.get("items") or []
+    accns = cols.get("accessionNumber") or []
     out = []
     for i, form in enumerate(forms):
-        if form not in ("8-K", "8-K/A", "NT 10-K", "NT 10-Q") or i >= len(dates):
+        if form not in EVENT_FORMS or i >= len(dates):
             continue
         filed = _d(dates[i])
         if filed < since:
@@ -507,4 +505,52 @@ def recent_8k_items(submissions: Optional[Dict[str, Any]], since: dt.date) -> Li
         accn = accns[i] if i < len(accns) else ""
         url = FILING_INDEX_URL.format(cik=cik, folder=accn.replace("-", ""), accn=accn) if accn else None
         out.append({"date": filed.isoformat(), "items": its, "accn": accn, "url": url})
+    return out
+
+
+def recent_8k_items(submissions: Optional[Dict[str, Any]], since: dt.date) -> List[Dict[str, Any]]:
+    """8-K filings and late-filing notices on or after `since`: [{date, items:[...], accn, url}]. A notice
+    (form NT 10-K or NT 10-Q) comes through with its form name as its one item. Reads the latest block of
+    filings (at least the last year), which is enough for a check that runs every week."""
+    if not submissions:
+        return []
+    recent = ((submissions.get("filings") or {}).get("recent")) or {}
+    return _event_rows(recent, int(submissions.get("cik") or 0), since)
+
+
+def event_history(client: "SecClient", cik: int, since: dt.date, keep: Optional[Iterable[str]] = None,
+                  submissions: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Every 8-K and late-filing notice since `since` that carries one of the `keep` items (default: the
+    sell and alert items in config), oldest first. Reads SEC's older pages of the filing history too, so
+    the historical test can replay the weekly event check over many years."""
+    keep = set(keep) if keep is not None else set(config.SELL_EVENT_ITEMS) | set(config.ALERT_EVENT_ITEMS)
+    subs = submissions if submissions is not None else client.submissions(int(cik))
+    if not subs:
+        return []
+    rows = recent_8k_items(subs, since)
+    for page in (subs.get("filings") or {}).get("files") or []:
+        to = page.get("filingTo")
+        if to and _d(to) < since:
+            continue
+        older = client.get_json(SUBMISSIONS_PAGE_URL.format(name=page["name"])) or {}
+        rows += _event_rows(older, int(cik), since)
+    seen, out = set(), []
+    for r in sorted(rows, key=lambda r: (r["date"], r["accn"])):
+        its = [i for i in r["items"] if i in keep]
+        if its and r["accn"] not in seen:
+            seen.add(r["accn"])
+            out.append(dict(r, items=its))
+    return out
+
+
+def ticker_map(listing: Optional[Dict[str, Any]]) -> Dict[int, List[str]]:
+    """CIK -> its tickers, as Yahoo spells them (BRK.B -> BRK-B), from SEC's company_tickers.json."""
+    out: Dict[int, List[str]] = {}
+    for v in (listing or {}).values():
+        try:
+            cik, t = int(v["cik_str"]), str(v["ticker"]).strip().upper().replace(".", "-")
+        except (KeyError, TypeError, ValueError):
+            continue
+        if t and t not in out.setdefault(cik, []):
+            out[cik].append(t)
     return out

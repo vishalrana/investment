@@ -18,7 +18,10 @@ Historical test of the rule sets on point-in-time data.
   rupees (Yahoo INR=X), short-term gains 31.2%, long-term (held over 24 months) 13%, dividends 31.2%
   with the 25% US withholding credited, tax paid out of each sale, losses carried forward; SPY held
   throughout gets the same dividend tax and pays 13% on its gain at the end.
-Not modelled: trading costs, the 8-K bankruptcy sell between reviews, surcharge, new money.
+- Very bad events between reviews, as live: each Friday a holding with an 8-K item 1.03 (bankruptcy)
+  or 4.02 (restatement) filed since its purchase is sold at that day's close (portfolio.apply_events),
+  from every company's SEC filing history (all pages).
+Not modelled: trading costs, surcharge, new money.
 """
 from __future__ import annotations
 
@@ -32,6 +35,7 @@ import os
 import sys
 import zipfile
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -245,6 +249,8 @@ class TaxLedger:
             day = dt.date.fromisoformat(a["date"])
             if kind == "SELL":
                 self._sell(cik, 1.0, day)
+            elif kind == "CIK" and a.get("old_cik") is not None and int(a["old_cik"]) in self.pos:
+                self.pos[cik] = self.pos.pop(int(a["old_cik"]))     # same company, new SEC number
             elif kind == "TRIM":
                 self._sell(cik, float(a.get("fraction") or 0.0), day)
             elif kind == "BUY":
@@ -318,10 +324,12 @@ def review_inputs(day: dt.date, universe_on: Callable[[dt.date], pd.DataFrame], 
 def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.date], pd.DataFrame],
              facts: Dict[int, Dict[str, Any]], hp: HistPrices, rules: Optional[rules_mod.Rules] = None,
              fx: Optional[Callable[[dt.date], float]] = None,
-             inputs_on: Optional[Callable[[dt.date], Dict[str, Any]]] = None) -> Dict[str, Any]:
+             inputs_on: Optional[Callable[[dt.date], Dict[str, Any]]] = None,
+             events: Optional[Dict[int, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
     """Run one rule set through history. universe_on(day) returns the members on that day with
     ticker, name, sector, cik (already traced to current tickers and CIKs). inputs_on(day) may supply
-    cached review inputs so that several rule sets share them."""
+    cached review inputs so that several rule sets share them. events (CIK -> 8-K filings, as
+    sec.event_history gives them) replays the weekly check for very bad events; None skips it."""
     rules = rules or rules_mod.V1_1
     fx = fx or (lambda d: 1.0)
     inputs_on = inputs_on or (lambda d: review_inputs(d, universe_on, facts, hp))
@@ -346,6 +354,12 @@ def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.dat
         ledger.roll(hp, day)
         portfolio.scheduled_sells(state, day)
         ledger.mirror(state["actions"])
+        if events and state["positions"]:
+            iso = day.isoformat()
+            portfolio.apply_events(state, {p["ticker"]: [f for f in events.get(int(p["cik"]), ())
+                                                        if p["bought_on"] <= f["date"] <= iso]
+                                           for p in state["positions"]}, day)
+            ledger.mirror(state["actions"])
         if day in review_set:
             got = inputs_on(day)
             uni, active, closes = got["uni"], got["active"], got["closes"]
@@ -603,6 +617,7 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
            factors: bool = False) -> Dict[str, Any]:
     """Everything the historical test reads from the network: the S&P 500 lists, SEC tickers, sectors and
     company facts for every company that was a member on one of `dates`, and prices from `price_start`."""
+    dates = sorted(dates)
     session = requests.Session()
     client = sec.SecClient()
     current = universe.load_sp500(session)
@@ -617,12 +632,15 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
         all_tickers |= set(members_on(history, day) or [])
     traced = {t: _trace(t, by_ticker, secmap) for t in sorted(all_tickers)}
     sectors = {int(r.cik): r.sector for r in current.itertuples(index=False)}
+    subs_seen: Dict[int, Dict[str, Any]] = {}
     for t, hit in traced.items():
         if hit and hit[1] not in sectors:
             try:
                 subs = client.submissions(hit[1]) or {}
             except sec.FetchError:
                 subs = {}
+            if subs:
+                subs_seen[hit[1]] = subs
             sic = pd.to_numeric(subs.get("sic"), errors="coerce")
             sectors[hit[1]] = sic_sector(None if pd.isna(sic) else int(sic))
     logger.info("Tickers: %d seen, %d traced to a CIK", len(traced), sum(v is not None for v in traced.values()))
@@ -638,11 +656,34 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
                 facts[cik] = slim(json.loads(zf.read(name)))
     logger.info("SEC facts for %d of %d companies", len(facts), len(ciks))
 
+    events: Dict[int, List[Dict[str, Any]]] = {}
+    unread: List[int] = []
+    since = dates[0] if dates else dt.date(START_YEAR, 1, 1)
+
+    def history_of(cik: int):
+        try:
+            return cik, sec.event_history(client, cik, since, submissions=subs_seen.get(cik)), None
+        except sec.FetchError as e:
+            return cik, None, e
+
+    with ThreadPoolExecutor(max_workers=4) as pool:      # SecClient keeps the shared rate limit
+        for cik, rows, err in pool.map(history_of, ciks):
+            if err is not None:
+                unread.append(cik)
+                logger.warning("8-K history not read for CIK %s: %s", cik, err)
+            else:
+                events[cik] = rows
+    sells = sum(any(i in config.SELL_EVENT_ITEMS for i in f["items"]) for fs in events.values() for f in fs)
+    logger.info("8-K history for %d of %d companies; %d bankruptcy or restatement filings since %s",
+                len(events), len(ciks), sells, since)
+
     yahoo = sorted({hit[0] for hit in traced.values() if hit} | set(BENCHMARKS) | {RF_TICKER, FX_TICKER}
                    | set(extra_tickers))
     close, adj, splits = fetch_prices(yahoo, price_start)
     data = {"today": today, "current": current, "history": history, "secmap": secmap, "sectors": sectors,
-            "facts": facts, "close": close, "adj": adj, "splits": splits, "factors": {}}
+            "facts": facts, "close": close, "adj": adj, "splits": splits, "factors": {},
+            "events": events, "events_meta": {"since": since.isoformat(), "companies": len(ciks),
+                                              "read": len(events), "unread": unread}}
     if factors:
         for name, url in FACTOR_URLS.items():
             try:
@@ -668,6 +709,10 @@ def save_inputs(data: Dict[str, Any], folder: Path) -> None:
         json.dump({str(k): v for k, v in data["facts"].items()}, f)
     for name in ("close", "adj", "splits"):
         data[name].to_csv(folder / f"{name}.csv.gz", compression={"method": "gzip", "mtime": 0})
+    if data.get("events") is not None:
+        with gzip.open(folder / "events.json.gz", "wt", encoding="utf-8") as f:
+            json.dump({"meta": data.get("events_meta") or {},
+                       "events": {str(k): v for k, v in data["events"].items()}}, f)
     for name, blob in data["factors"].items():
         (folder / name).write_bytes(blob)
 
@@ -684,7 +729,14 @@ def load_inputs(folder: Path) -> Dict[str, Any]:
         frames[name] = df.astype(float)
     history = pd.DataFrame({"date": [dt.date.fromisoformat(r["date"]) for r in meta["history"]],
                             "tickers": [r["tickers"] for r in meta["history"]]})
+    events, events_meta = None, None      # inputs exported before 26 December 2026 have no 8-K history
+    if (folder / "events.json.gz").exists():
+        with gzip.open(folder / "events.json.gz", "rt", encoding="utf-8") as f:
+            blob = json.load(f)
+        events = {int(k): v for k, v in blob["events"].items()}
+        events_meta = blob.get("meta") or {}
     return {"today": dt.date.fromisoformat(meta["today"]), "current": pd.DataFrame(meta["current"]),
+            "events": events, "events_meta": events_meta,
             "history": history, "secmap": {k: (int(v[0]), str(v[1])) for k, v in meta["secmap"].items()},
             "sectors": {int(k): v for k, v in meta["sectors"].items()}, "facts": facts,
             "factors": {p.name: p.read_bytes() for p in folder.glob("*.zip")}, **frames}
@@ -745,8 +797,9 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         return cache[day]
 
     results: Dict[str, Dict[str, Any]] = {}
+    events = data.get("events")
     for rules in (rules_mod.V1_1, rules_mod.V2_0, rules_mod.V2_1):
-        res = simulate(reviews, end, universe_on, facts, hp, rules, fx, inputs_on)
+        res = simulate(reviews, end, universe_on, facts, hp, rules, fx, inputs_on, events)
         add_benchmarks(res["curve"], hp)
         results[rules.name] = res
     days = [dt.date.fromisoformat(p["date"]) for p in results["1.1"]["curve"]]
@@ -791,7 +844,9 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         turnover = [r["turnover"] for r in log[1:] if r["turnover"] is not None]
         coverage["turnover_per_review_avg"] = float(np.mean(turnover)) if turnover else None
         years = (end_day - start_day).days / 365.25
-        trades = {"closed": len(res["closed"]), "trims": len(res["trims"]),
+        event_sales = [{k: c.get(k) for k in ("ticker", "name", "bought_on", "sold_on", "return", "reason")}
+                       for c in res["closed"] if str(c.get("reason", "")).startswith("8-K item")]
+        trades = {"closed": len(res["closed"]), "trims": len(res["trims"]), "event_sales": event_sales,
                   "median_holding_days": float(np.median(holding_days)) if holding_days else None,
                   "long_term_share": float(np.mean([c["long_term"] for c in res["closed"]]))
                   if res["closed"] else None,
@@ -807,6 +862,8 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         "reviews_count": len(reviews),
         "history_source": "fja05680/sp500 (S&P 500 Historical Components & Changes)",
         "history_end": history["date"].iat[-1].isoformat(),
+        "events": (dict(data.get("events_meta") or {}, modelled=True) if events is not None
+                   else {"modelled": False}),
     }
     by_rules = {name: summary(name) for name in results}
     spy_after = after_tax(spy_liquidation)

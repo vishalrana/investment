@@ -105,9 +105,10 @@
     const actions = state.actions || [];
     const since = lr ? lr.date : null;
     for (const a of actions) {
-      if (!since || a.date < since) continue;
+      if ((!since || a.date < since) && !(a.action === "TICKER" && daysUntil(a.date) > -90)) continue;
       const kind = a.action === "BUY" ? "buy" : a.action === "SELL" || a.action === "TRIM" ? "sell" : "hold";
-      const verb = { BUY: "Buy", SELL: "Sell", TRIM: "Trim", WATCH: "Watch", TAX_HOLD: "Hold for tax" }[a.action] || a.action;
+      const verb = { BUY: "Buy", SELL: "Sell", TRIM: "Trim", WATCH: "Watch", TAX_HOLD: "Hold for tax",
+        TICKER: "New ticker", CIK: "New SEC number" }[a.action] || a.action;
       let extra = "";
       if (a.action === "SELL" && a.ret != null) extra = " · " + pct(a.ret) + (a.long_term ? " · long-term" : " · short-term");
       if (a.action === "BUY" && a.rank != null) extra = " · " + topPct(a.rank) + (isV2(state) ? " of its sector" : "");
@@ -115,13 +116,16 @@
       items.push(`<div class="todo-item ${kind}"><div class="t">${verb} ${esc(a.ticker)} <span class="note">${esc(a.name || "")} · ${fmtDate(a.date)}${extra}</span></div><div class="r">${esc(a.reason)}</div></div>`);
     }
     for (const p of state.positions) {
+      if (p.no_price_since) {
+        items.push(`<div class="todo-item hold"><div class="t">${esc(p.ticker)}: no price since ${fmtDate(p.no_price_since)}</div><div class="r">${esc(p.note || "")}</div></div>`);
+      }
       if (p.status === "tax_hold") {
         items.push(`<div class="todo-item hold"><div class="t">Sell ${esc(p.ticker)} on or after ${fmtDate(p.sell_after)}</div><div class="r">Outside the keep zone at the last review; waiting for the 24-month mark (${pct(p.growth - 1)} so far).</div></div>`);
       }
     }
     const recentAlerts = (state.alerts || []).filter((a) => daysUntil(a.date) > -90);
     for (const a of recentAlerts) {
-      items.push(`<div class="todo-item sell"><div class="t">${esc(a.ticker)}: 8-K item ${esc(a.item)} on ${fmtDate(a.date)}</div><div class="r">${esc(a.what)}. ${a.action === "sold" ? "The model sold it." : "Check the filing before the next review."} ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Filing</a>` : ""}</div></div>`);
+      items.push(`<div class="todo-item sell"><div class="t">${esc(a.ticker)}: ${String(a.item).startsWith("NT ") ? "form" : "8-K item"} ${esc(a.item)} on ${fmtDate(a.date)}</div><div class="r">${esc(a.what)}. ${a.action === "sold" ? "The model sold it." : "Check the filing before the next review."} ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Filing</a>` : ""}</div></div>`);
     }
     $("todo").innerHTML = items.length ? items.join("") :
       `<p class="empty">Nothing to do until the next review on ${fmtDate(state.next_review_due)}.</p>`;
@@ -138,6 +142,7 @@
       const lt = p.long_term_after && daysUntil(p.long_term_after) <= 0;
       const status = p.status === "tax_hold" ? `<span class="pill hold">sell after ${fmtDate(p.sell_after)}</span>` :
         p.status === "watch" ? `<span class="pill hold" title="Outside the keep zone at the last review; sold only if still outside at the next one">watch</span>` :
+        p.no_price_since ? `<span class="pill hold" title="${esc(p.note || "")}">${p.listing === "gone" ? "no longer trades" : "no price"}</span>` :
         p.note ? `<span class="pill hold" title="${esc(p.note)}">data gap</span>` : `<span class="pill">hold</span>`;
       return `<tr><td><b>${esc(p.ticker)}</b></td><td>${esc(p.name)}</td><td>${esc(p.sector)}</td><td>${fmtDate(p.bought_on)}</td>` +
         `<td>${lt ? "reached" : fmtDate(p.long_term_after)}</td><td class="num">${num(p.buy_price)}</td><td class="num">${num(p.last_close)}</td>` +
@@ -320,7 +325,13 @@
         `<td class="num">${yr((y2[r.year] || {}).model)}</td><td class="num">${yr((y1[r.year] || {}).model)}</td><td class="num">${yr(r.EW)}</td><td class="num">${yr(r.SPY)}</td></tr>`; }).join("");
     const t21 = r21.trades || {}, t2 = r2.trades || {}, t1 = r1.trades || {}, cov = r2.coverage || {}, tax = c.tax_assumptions || {};
     const years = (days) => (days == null ? "–" : num(days / 365.25, 1));
-    $("bt-notes").textContent = (r21.trades ? `Rules 2.1 sold ${t21.closed} holdings in the whole period, all of them companies that left the index. ` : "") +
+    const ev = c.events || {};
+    const evSales = (t) => (t.event_sales || []).length;
+    const evText = ev.modelled ? `Very bad events between reviews are replayed from every company's 8-K history (${num(ev.read, 0)} of ${num(ev.companies, 0)} companies read): ` +
+      `${evSales(t21)} sale${evSales(t21) === 1 ? "" : "s"} under 2.1, ${evSales(t2)} under 2.0, ${evSales(t1)} under 1.1` +
+      ((t21.event_sales || []).concat(t2.event_sales || []).length ? ` (${[...new Set((t21.event_sales || []).concat(t2.event_sales || [], t1.event_sales || []).map((x) => x.ticker + " " + String(x.sold_on).slice(0, 4)))].join(", ")})` : "") + ". " :
+      "Very bad events between reviews are not included. ";
+    $("bt-notes").textContent = (r21.trades ? `Rules 2.1 sold ${t21.closed} holdings in the whole period${evSales(t21) ? "" : ", all of them companies that left the index"}. ` : "") + evText +
       `Rules 2.0 sold ${share(t2.sold_per_year)} of the portfolio a year and held its median stock ${years(t2.median_holding_days)} years; ` +
       `${share(t2.long_term_share)} of its sales were long-term for Indian tax (rules 1.1: ${share(t1.sold_per_year)}, ${years(t1.median_holding_days)} years, ${share(t1.long_term_share)}). ` +
       `Tax: ${share(tax.short_term, 1)} on gains held 24 months or less and on dividends, ${share(tax.long_term, 1)} on longer ones, in rupees; losses carried forward; ` +
@@ -329,7 +340,7 @@
       `and ${num(cov.scored_avg, 0)} of ${num(cov.active_avg, 0)} eligible companies were scored. Companies later taken over or bankrupt are mostly missing, ` +
       `which flatters the rule sets and the equal-weight universe more than SPY and QUAL, and flatters never selling most. Market values use the latest ` +
       `cover-page share count, adjusted for later stock splits, with counts filed in the wrong unit rescaled (fixed 15 December 2026). Not included: trading costs, ` +
-      `the tax surcharge, new money and the bankruptcy sell between reviews. One 15-year path is a small sample; 1.1 and 2.0 were fixed before this test was run, 2.1 after.`;
+      `the tax surcharge and new money. One 15-year path is a small sample; 1.1 and 2.0 were fixed before this test was run, 2.1 after.`;
   }
 
   function renderBacktest(bt, cmp) {

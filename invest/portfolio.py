@@ -116,6 +116,35 @@ def _r(x: Any, n: int = 2) -> Optional[float]:
         return None
 
 
+def _name_key(name: Any) -> str:
+    words = [w for w in "".join(c.lower() if c.isalnum() else " " for c in str(name or "")).split()
+             if w not in ("the", "inc", "corp", "co", "company", "corporation", "plc", "ltd", "holdings")]
+    return words[0] if words else ""
+
+
+def match_rows(state: Dict[str, Any], table: pd.DataFrame, today: dt.date) -> Dict[int, Any]:
+    """Each holding's row in the review table, by the company's SEC number (CIK). A holding whose number
+    is gone but whose ticker is still in the index under a new number with the same name (a new holding
+    company, as Disney in 2019) is the same company: it takes the new number instead of being sold."""
+    rows = {int(r.cik): r for r in table.itertuples(index=False)}
+    by_ticker = {str(r.ticker): r for r in table.itertuples(index=False)}
+    out: Dict[int, Any] = {}
+    for p in state["positions"]:
+        cik = int(p["cik"])
+        row = rows.get(cik)
+        if row is None:
+            alt = by_ticker.get(str(p["ticker"]))
+            if alt is not None and int(alt.cik) not in {int(q["cik"]) for q in state["positions"]} \
+                    and _name_key(alt.name) and _name_key(alt.name) == _name_key(p.get("name")):
+                p["cik"] = int(alt.cik)
+                _log(state, today, "CIK", p, f"same ticker and name under a new SEC number "
+                     f"({cik} -> {int(alt.cik)}); kept as the same company", old_cik=cik)
+                row = alt
+        if row is not None:
+            out[id(p)] = row
+    return out
+
+
 # ----------------------------------------------------------------------------
 # Review (twice a year)
 # ----------------------------------------------------------------------------
@@ -127,10 +156,10 @@ def review(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, toda
         return review_v2(state, table, price_date, today, rules)
     start_actions = len(state["actions"])
     nav_now = nav(state)
-    rows = {int(r.cik): r for r in table.itertuples(index=False)}
+    matched = match_rows(state, table, today)
 
     for p in list(state["positions"]):
-        row = rows.get(int(p["cik"]))
+        row = matched.get(id(p))
         if row is None:
             sell(state, p, today, "left the S&P 500")
             continue
@@ -233,11 +262,11 @@ def review_v2(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, t
     holding until it leaves the S&P 500, whatever its rank, checks, sector label or size."""
     start_actions = len(state["actions"])
     nav_now = nav(state)
-    rows = {int(r.cik): r for r in table.itertuples(index=False)}
+    matched = match_rows(state, table, today)
     keep_line = f"the keep line (top {100 - rules.keep_pct:.0f}% of its sector)"
 
     for p in list(state["positions"]):
-        row = rows.get(int(p["cik"]))
+        row = matched.get(id(p))
         if row is None:
             sell(state, p, today, "left the S&P 500")
             continue
@@ -362,34 +391,52 @@ def start_benchmarks(state: Dict[str, Any], prices, day: dt.date) -> None:
                                       "price_date": prices.last_date(b).isoformat()}
 
 
+def roll(item: Dict[str, Any], prices, ticker: str) -> Optional[str]:
+    """Roll one position or benchmark forward to the latest close (total return, splits safe).
+    Returns a warning when there is no usable price."""
+    last_day = prices.last_date(ticker)
+    prev_day = _date(item["price_date"])
+    if last_day is None:
+        return f"No price for {ticker}"
+    if last_day <= prev_day:
+        return None
+    prev = prices.adj_on_or_before(ticker, prev_day)
+    now = prices.last_adj(ticker)
+    if not prev or not now:
+        return f"No price history for {ticker} around {prev_day}"
+    ratio = now / prev
+    item["value"] = float(item["value"]) * ratio
+    if "growth" in item:
+        item["growth"] = float(item["growth"]) * ratio
+        item["last_close"] = _r(prices.last_close(ticker), 4)
+    item["price_date"] = last_day.isoformat()
+    return None
+
+
+def _latest_price_date(state: Dict[str, Any]) -> None:
+    dates = [_date(p["price_date"]) for p in state["positions"]] + \
+            [_date(b["price_date"]) for b in state["benchmarks"].values()]
+    if dates:
+        state["price_date"] = max(dates).isoformat()
+
+
 def update_values(state: Dict[str, Any], prices) -> List[str]:
     """Roll every position and benchmark forward to the latest close (total return, splits safe)."""
     warnings = []
     items = [(p["ticker"], p) for p in state["positions"]] + list(state["benchmarks"].items())
     for ticker, item in items:
-        last_day = prices.last_date(ticker)
-        prev_day = _date(item["price_date"])
-        if last_day is None:
-            warnings.append(f"No price for {ticker}")
-            continue
-        if last_day <= prev_day:
-            continue
-        prev = prices.adj_on_or_before(ticker, prev_day)
-        now = prices.last_adj(ticker)
-        if not prev or not now:
-            warnings.append(f"No price history for {ticker} around {prev_day}")
-            continue
-        ratio = now / prev
-        item["value"] = float(item["value"]) * ratio
-        if "growth" in item:
-            item["growth"] = float(item["growth"]) * ratio
-            item["last_close"] = _r(prices.last_close(ticker), 4)
-        item["price_date"] = last_day.isoformat()
-    dates = [_date(p["price_date"]) for p in state["positions"]] + \
-            [_date(b["price_date"]) for b in state["benchmarks"].values()]
-    if dates:
-        state["price_date"] = max(dates).isoformat()
+        w = roll(item, prices, ticker)
+        if w:
+            warnings.append(w)
+    _latest_price_date(state)
     return warnings
+
+
+def rename(state: Dict[str, Any], p: Dict[str, Any], new: str, day: dt.date, source: str) -> None:
+    """A holding's ticker changed (the company is the same: same SEC number)."""
+    old = p["ticker"]
+    p["ticker"] = new
+    _log(state, day, "TICKER", p, f"ticker changed from {old} to {new} ({source})", old_ticker=old)
 
 
 def scheduled_sells(state: Dict[str, Any], today: dt.date) -> None:

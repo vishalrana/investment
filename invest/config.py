@@ -66,3 +66,6 @@ MIN_TREND_SHARE = 0.90           # rules 2.0: abort if under 90% of scored compa
 BENCHMARKS = ("SPY", "QUAL")
 
 STARTING_VALUE = 100.0
+
+# Where the owner reads the portfolio; linked from the notes the weekly job posts as GitHub issues.
+SITE_URL = "https://investment-nine-beta.vercel.app"

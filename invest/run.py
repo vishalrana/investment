@@ -218,8 +218,71 @@ def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> 
 # ----------------------------------------------------------------------------
 # Weekly update
 # ----------------------------------------------------------------------------
-def weekly(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> List[str]:
+NO_PRICE_NOTE = "No price since"
+
+
+def _clear_no_price(p: Dict[str, Any]) -> None:
+    for k in ("no_price_since", "no_price_runs", "no_price_told", "listing"):
+        p.pop(k, None)
+    if str(p.get("note") or "").startswith(NO_PRICE_NOTE):
+        p["note"] = None
+
+
+def check_listings(state: Dict[str, Any], client: sec.SecClient, px, today: dt.date
+                   ) -> Tuple[List[str], List[Dict[str, Any]]]:
+    """Holdings without a price this week. A ticker change is followed through the company's SEC number
+    (CIK) in SEC's ticker list: the holding takes the new ticker and is valued from it. A company with no
+    ticker left in that list has been taken over, merged or delisted: it keeps its last value (for a cash
+    takeover, about the price paid) until the next review sells it as a company that left the S&P 500.
+    Returns warnings, and the holdings to tell the owner about (once each)."""
     warnings: List[str] = []
+    tell: List[Dict[str, Any]] = []
+    for p in state["positions"]:
+        if px.last_date(p["ticker"]) is not None and p.get("no_price_since"):
+            _clear_no_price(p)
+    stale = [p for p in state["positions"] if px.last_date(p["ticker"]) is None]
+    if not stale:
+        return warnings, tell
+    try:
+        listing: Optional[Dict[int, List[str]]] = sec.ticker_map(client.get_json(sec.TICKERS_URL))
+    except sec.FetchError as e:
+        listing = None
+        warnings.append(f"SEC ticker list not read: {e}")
+    for p in stale:
+        tickers = (listing or {}).get(int(p["cik"]), [])
+        if tickers and p["ticker"] not in tickers:
+            new, last = tickers[0], dt.date.fromisoformat(p["price_date"])
+            try:
+                fresh = price_mod.fetch([new], last - dt.timedelta(days=10))
+            except Exception as e:  # noqa: BLE001 - keep the old ticker; try again next week
+                fresh = None
+                warnings.append(f"Prices for {new}, the new ticker of {p['ticker']}, not read: {e!r}")
+            if fresh is not None and fresh.adj_on_or_before(new, last) and fresh.last_date(new):
+                portfolio.rename(state, p, new, today, "the company's ticker in SEC's list")
+                w = portfolio.roll(p, fresh, new)
+                if w is None:
+                    _clear_no_price(p)
+                    continue
+                warnings.append(w)
+        gone = listing is not None and not tickers
+        p["no_price_runs"] = int(p.get("no_price_runs") or 0) + 1
+        p.setdefault("no_price_since", p["price_date"])
+        p["listing"] = "gone" if gone else "listed"
+        p["note"] = (f"{NO_PRICE_NOTE} {p['no_price_since']}"
+                     + (": the company has no ticker left in SEC's list (taken over, merged or delisted)" if gone else "")
+                     + ". Valued at its last close until it trades again or the next review sells it.")
+        if (gone or p["no_price_runs"] >= 2) and not p.get("no_price_told"):
+            p["no_price_told"] = True
+            tell.append({"ticker": p["ticker"], "name": p.get("name"), "note": p["note"]})
+    if state["positions"]:
+        portfolio._latest_price_date(state)
+    return warnings, tell
+
+
+def weekly(state: Dict[str, Any], client: sec.SecClient, today: dt.date
+           ) -> Tuple[List[str], List[Dict[str, Any]]]:
+    warnings: List[str] = []
+    tell: List[Dict[str, Any]] = []
     tickers = [p["ticker"] for p in state["positions"]] + list(state["benchmarks"])
     if tickers:
         dates = [dt.date.fromisoformat(p["price_date"]) for p in state["positions"]] + \
@@ -229,6 +292,11 @@ def weekly(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> List
             warnings += portfolio.update_values(state, px)
         except Exception as e:  # noqa: BLE001 - keep last week's values; try again next week
             warnings.append(f"Price update failed: {e!r}")
+        else:
+            more, tell = check_listings(state, client, px, today)
+            held = {p["ticker"] for p in state["positions"]} | set(state["benchmarks"])
+            warnings = [w for w in warnings
+                        if not (w.startswith("No price for ") and w[len("No price for "):] not in held)] + more
     portfolio.scheduled_sells(state, today)
 
     events: Dict[str, List[Dict[str, Any]]] = {}
@@ -239,7 +307,83 @@ def weekly(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> List
         except sec.FetchError as e:
             warnings.append(f"8-K check failed for {p['ticker']}: {e}")
     portfolio.apply_events(state, events, today)
-    return warnings
+    return warnings, tell
+
+
+# ----------------------------------------------------------------------------
+# Note for the owner (posted as a GitHub issue by the weekly job)
+# ----------------------------------------------------------------------------
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def owner_note(today: dt.date, message: str, ok: bool, reviewed: bool, alerts: List[Dict[str, Any]],
+               actions: List[Dict[str, Any]], no_price: List[Dict[str, Any]]) -> Optional[Tuple[str, str]]:
+    """Title and Markdown body of a note for the owner, or None when nothing needs their attention:
+    8-K sales and alerts, trades, ticker or SEC-number changes, holdings without a price, a review done
+    or not applied."""
+    sold = [a for a in alerts if a.get("action") == "sold"]
+    check = [a for a in alerts if a.get("action") != "sold"]
+    trades = [a for a in actions if a["action"] in ("BUY", "SELL", "TRIM", "TAX_HOLD", "WATCH")
+              and not (a["action"] == "SELL" and str(a.get("reason", "")).startswith("8-K item"))]
+    ids = [a for a in actions if a["action"] in ("TICKER", "CIK")]
+    parts = []
+    if not ok:
+        parts.append("review not applied")
+    elif reviewed:
+        buys = sum(a["action"] == "BUY" for a in actions)
+        sells = sum(a["action"] == "SELL" for a in actions)
+        parts.append(f"review done ({_plural(buys, 'buy')}, {_plural(sells, 'sell')})")
+    elif trades:
+        parts.append(_plural(len(trades), "trade"))
+    if sold:
+        parts.append(_plural(len(sold), "sale") + " on an 8-K")
+    if check:
+        parts.append(_plural(len(check), "8-K alert") + " to check")
+    if ids:
+        parts.append(_plural(len(ids), "ticker or SEC number change"))
+    if no_price:
+        parts.append("no price for " + _plural(len(no_price), "holding"))
+    if not parts:
+        return None
+    title = f"Investment engine {today.isoformat()}: " + ", ".join(parts)
+    lines = [message, ""]
+    if sold or check:
+        lines.append("### 8-K filings")
+        for a in sold + check:
+            verb = "Sold" if a in sold else "Check"
+            link = f" ([filing]({a['url']}))" if a.get("url") else ""
+            tail = "" if a in sold else " The model keeps it; decide whether it still belongs."
+            what = f"form {a['item']}" if str(a["item"]).startswith("NT ") else f"8-K item {a['item']}"
+            lines.append(f"- **{verb} {a['ticker']}**: {what}, {a['what'].lower()}, filed {a['date']}{link}.{tail}")
+        lines.append("")
+    if trades:
+        lines.append("### Trades")
+        verbs = {"BUY": "Buy", "SELL": "Sell", "TRIM": "Trim", "TAX_HOLD": "Hold for tax", "WATCH": "Watch"}
+        for a in trades:
+            ret = f" ({a['ret']:+.1%})" if a["action"] == "SELL" and a.get("ret") is not None else ""
+            lines.append(f"- {verbs[a['action']]} **{a['ticker']}** ({a.get('name') or ''}): {a.get('reason', '')}{ret}")
+        lines.append("")
+    if ids:
+        lines.append("### Ticker and SEC number changes")
+        lines += [f"- **{a['ticker']}** ({a.get('name') or ''}): {a.get('reason', '')}" for a in ids]
+        lines.append("")
+    if no_price:
+        lines.append("### Holdings without a price")
+        lines += [f"- **{h['ticker']}** ({h.get('name') or ''}): {h['note']}" for h in no_price]
+        lines.append("")
+    lines.append(f"Portfolio: {config.SITE_URL}")
+    return title, "\n".join(lines) + "\n"
+
+
+def post_note(note: Optional[Tuple[str, str]]) -> None:
+    """Leaves the note where the weekly job picks it up (NOTE_DIR), when there is one."""
+    folder = os.environ.get("NOTE_DIR", "").strip()
+    if not note or not folder:
+        return
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    (Path(folder) / "note-title.txt").write_text(note[0] + "\n", encoding="utf-8")
+    (Path(folder) / "note-body.md").write_text(note[1], encoding="utf-8")
 
 
 def main(argv: List[str]) -> int:
@@ -250,14 +394,17 @@ def main(argv: List[str]) -> int:
     rules = rules_mod.active()
     client = sec.SecClient()
     code = 0
+    n_alerts, n_actions = len(state["alerts"]), len(state["actions"])
+    reviewed = False
 
-    warnings = weekly(state, client, today)
+    warnings, no_price = weekly(state, client, today)
     due = state.get("next_review_due") and today >= dt.date.fromisoformat(state["next_review_due"])
     message = "Weekly update done."
     if force or due or old is not None:
         backup = copy.deepcopy(state)
         try:
             summary = run_review(state, client, today)
+            reviewed = True
             message = (f"Review done on {summary['date']}: {summary['buys']} buys, {summary['sells']} sells, "
                        f"{summary['tax_holds']} tax holds.")
             if old is not None:
@@ -270,6 +417,9 @@ def main(argv: List[str]) -> int:
             if old is not None:
                 logger.error("Switch to rules %s not applied; the saved portfolio is unchanged and the "
                              "switch is retried by the next run.", rules.version)
+                post_note((f"Investment engine {today.isoformat()}: switch to rules {rules.name} not applied",
+                           f"The new portfolio could not be built ({e}). The saved portfolio is unchanged; "
+                           f"the switch is retried by the next run.\n\nPortfolio: {config.SITE_URL}\n"))
                 return 2
             state.clear()
             state.update(backup)
@@ -279,8 +429,11 @@ def main(argv: List[str]) -> int:
     portfolio.record_history(state)
     state["last_run"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     state["status"] = {"ok": code == 0, "message": message, "warnings": warnings[-20:]}
+    note = owner_note(today, message, code == 0, reviewed, state["alerts"][n_alerts:],
+                      state["actions"][n_actions:], no_price)
     state["actions"] = state["actions"][-400:]
     write_json(STATE_PATH, state)
+    post_note(note)
     logger.info(message)
     for w in warnings:
         logger.warning(w)
