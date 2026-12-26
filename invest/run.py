@@ -376,6 +376,18 @@ def owner_note(today: dt.date, message: str, ok: bool, reviewed: bool, alerts: L
     return title, "\n".join(lines) + "\n"
 
 
+def first_note(today: dt.date) -> Tuple[str, str]:
+    """Posted once, by the first run that can post notes, so the owner knows the notes reach them."""
+    return (f"Investment engine {today.isoformat()}: notes to the owner are on",
+            "From now on the weekly job opens an issue like this one when something needs your attention:\n\n"
+            "- an 8-K filing by a holding: a bankruptcy (item 1.03) or restatement (item 4.02) sells it at once; "
+            "a cyber incident, debt default, delisting notice, change of auditor or late report is flagged for you to judge;\n"
+            "- trades, and every review (15 March and 15 September), done or not applied;\n"
+            "- a holding whose ticker or SEC number changes, or that has no price (taken over or delisted).\n\n"
+            "A quiet week posts nothing. Close an issue once you have read it.\n\n"
+            f"Portfolio: {config.SITE_URL}\n")
+
+
 def post_note(note: Optional[Tuple[str, str]]) -> None:
     """Leaves the note where the weekly job picks it up (NOTE_DIR), when there is one."""
     folder = os.environ.get("NOTE_DIR", "").strip()
@@ -431,6 +443,10 @@ def main(argv: List[str]) -> int:
     state["status"] = {"ok": code == 0, "message": message, "warnings": warnings[-20:]}
     note = owner_note(today, message, code == 0, reviewed, state["alerts"][n_alerts:],
                       state["actions"][n_actions:], no_price)
+    if note is None and not state.get("notes_since"):
+        note = first_note(today)
+    if note is not None and os.environ.get("NOTE_DIR", "").strip():
+        state["notes_since"] = state.get("notes_since") or today.isoformat()
     state["actions"] = state["actions"][-400:]
     write_json(STATE_PATH, state)
     post_note(note)

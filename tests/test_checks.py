@@ -184,8 +184,22 @@ def test_review_run_leaves_a_note(tmp_path, monkeypatch):
     state = json.loads((tmp_path / "state.json").read_text())
     title = (tmp_path / "note" / "note-title.txt").read_text().strip()
     assert title.startswith("Investment engine ") and f"review done ({run._plural(len(state['positions']), 'buy')}, 0 sells)" in title
+    assert state["notes_since"] == dt.datetime.now(dt.timezone.utc).date().isoformat()
     (tmp_path / "note" / "note-title.txt").unlink()
     assert run.main([]) == 0                              # a quiet week: no note
+    assert not (tmp_path / "note" / "note-title.txt").exists()
+
+
+def test_first_run_with_notes_says_they_are_on(tmp_path, monkeypatch):
+    from tests.test_run import use_tmp
+    use_tmp(tmp_path, monkeypatch)
+    assert run.main(["--force-review"]) == 0              # no NOTE_DIR: nothing posted, nothing marked
+    assert "notes_since" not in json.loads((tmp_path / "state.json").read_text())
+    monkeypatch.setenv("NOTE_DIR", str(tmp_path / "note"))
+    assert run.main([]) == 0                              # a quiet week, but notes were never on
+    assert (tmp_path / "note" / "note-title.txt").read_text().strip().endswith("notes to the owner are on")
+    (tmp_path / "note" / "note-title.txt").unlink()
+    assert run.main([]) == 0
     assert not (tmp_path / "note" / "note-title.txt").exists()
 
 
