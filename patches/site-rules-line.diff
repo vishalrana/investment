@@ -1,0 +1,27 @@
+diff --git a/site/app.js b/site/app.js
+index ff18fe6..bbdc2f0 100644
+--- a/site/app.js
++++ b/site/app.js
+@@ -68,10 +68,20 @@
+     if (dc) msg += ` <span class='note'>Checked every morning since ${fmtDate(dc.since)}: SEC filings, the S&amp;P 500 list and, for banks, the FDIC's failed banks. ` +
+       (dc.sell_new ? "Every sale rule is live." : `Three new sale rules (leaving the index between reviews, a failed bank, a late annual report) only report what they would sell until ${fmtDate(dc.sell_new_from)}.`) + "</span>";
+     const prev = state.previous;
++    const ver = (v) => esc(String(v || "").split(" ")[0]);
++    const hist = state.rules_history || [];
++    const cont = hist.length ? hist[hist.length - 1] : null;   // a rules change that kept the portfolio
++    if (cont) {
++      msg += ` <span class='note'>Rules ${ver(cont.to)} since ${fmtDate(cont.date)}, carrying on the rules ${ver(cont.from)} portfolio` +
++        `${prev ? " built on " + fmtDate(prev.until) : ""}.</span>`;
++    }
+     if (prev) {
+       const link = prev.file ? ` <a href="https://github.com/${REPO}/blob/main/site/${esc(prev.file)}" target="_blank" rel="noopener">Archived portfolio</a>.` : "";
+-      msg += ` <span class='note'>Rules ${esc(String(state.rules_version).split(" ")[0])} since ${fmtDate(prev.until)}; ` +
+-        `the rules ${esc(String(prev.rules_version).split(" ")[0])} paper portfolio${prev.inception_date ? " from " + fmtDate(prev.inception_date) : ""} was replaced.${link}</span>`;
++      const from = prev.inception_date ? " from " + fmtDate(prev.inception_date) : "";
++      msg += cont
++        ? ` <span class='note'>The rules ${ver(prev.rules_version)} paper portfolio${from} was replaced on ${fmtDate(prev.until)}.${link}</span>`
++        : ` <span class='note'>Rules ${ver(state.rules_version)} since ${fmtDate(prev.until)}; ` +
++          `the rules ${ver(prev.rules_version)} paper portfolio${from} was replaced.${link}</span>`;
+     }
+     el.innerHTML = msg;
+   }
