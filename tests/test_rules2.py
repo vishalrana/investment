@@ -13,7 +13,7 @@ TODAY = dt.date(2026, 12, 13)
 
 
 def test_rule_sets():
-    assert R.active().name == config.ACTIVE_RULES == "2.1"
+    assert R.active().name == config.ACTIVE_RULES == "2.2"
     assert list(R.ALL) == ["1.1", "2.0", "2.1", "2.2"]
     assert R.V2_2.banks and R.V2_2.bank_capital_sell and R.V2_2.continues == "2.1" and R.V2_2.sell_only_forced
     assert R.by_version("2.1 (2026-12-15)") is R.V2_1 and R.by_version("9.9") is None

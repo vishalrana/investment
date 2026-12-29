@@ -10,11 +10,12 @@ filings do not report gross profit for about a quarter of the universe (see RULE
 
 RULES_VERSION = "1.1 (2026-12-13)"
 
-# The rule set the live job uses: "1.1" (the values in this file), "2.0" or "2.1" (see invest/rules.py).
+# The rule set the live job uses: "1.1" (the values in this file), "2.0", "2.1" or "2.2" (see invest/rules.py).
 # 2.0 from 15 December 2026 (it passed the switch test fixed before the historical test, RULES.md);
 # 2.1 from later that day, at the owner's request: 2.0's buying, never selling unless a stock leaves the index.
-# 2.2 (29 December 2026, at the owner's request): 2.1 plus banks, once the bank test's pass mark is met.
-ACTIVE_RULES = "2.1"
+# 2.2 from 29 December 2026, at the owner's request: 2.1 plus banks; its historical test met the pass mark
+# fixed before it ran. It continues the 2.1 portfolio; banks can be bought from the review of 15 March 2027.
+ACTIVE_RULES = "2.2"
 
 # Universe: current S&P 500 members, minus sectors whose cash-flow and debt figures are not comparable.
 EXCLUDED_SECTORS = {"Financials", "Real Estate"}

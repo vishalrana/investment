@@ -17,7 +17,7 @@
   const isV2 = (o) => String((o && o.rules_version) || "").startsWith("2.");
   const sizeOf = (state) => state.portfolio_size || (isV2(state) ? 30 : 25);
 
-  // The weekly job commits site/data/ to GitHub. Read it from the latest commit there, so updates
+  // The daily job commits site/data/ to GitHub. Read it from the latest commit there, so updates
   // show without a new Vercel deploy and every file comes from the same commit. Fall back to the
   // branch (GitHub caches it for a few minutes), then to the copy bundled with this deploy.
   const REPO = "vishalrana/investment";
@@ -64,6 +64,9 @@
     el.className = "status" + (st.ok === false ? " warn" : "");
     let msg = esc(st.message || "");
     if (state.last_run) msg += " <span class='note'>Last run " + esc(state.last_run.replace("T", " ").slice(0, 16)) + " UTC.</span>";
+    const dc = state.daily_check;
+    if (dc) msg += ` <span class='note'>Checked every morning since ${fmtDate(dc.since)}: SEC filings, the S&amp;P 500 list and, for banks, the FDIC's failed banks. ` +
+      (dc.sell_new ? "Every sale rule is live." : `Three new sale rules (leaving the index between reviews, a failed bank, a late annual report) only report what they would sell until ${fmtDate(dc.sell_new_from)}.`) + "</span>";
     const prev = state.previous;
     if (prev) {
       const link = prev.file ? ` <a href="https://github.com/${REPO}/blob/main/site/${esc(prev.file)}" target="_blank" rel="noopener">Archived portfolio</a>.` : "";
@@ -106,9 +109,9 @@
     const since = lr ? lr.date : null;
     for (const a of actions) {
       if ((!since || a.date < since) && !(a.action === "TICKER" && daysUntil(a.date) > -90)) continue;
-      const kind = a.action === "BUY" ? "buy" : a.action === "SELL" || a.action === "TRIM" ? "sell" : "hold";
+      const kind = a.action === "BUY" ? "buy" : ["SELL", "TRIM", "SELLING"].includes(a.action) ? "sell" : "hold";
       const verb = { BUY: "Buy", SELL: "Sell", TRIM: "Trim", WATCH: "Watch", TAX_HOLD: "Hold for tax",
-        TICKER: "New ticker", CIK: "New SEC number" }[a.action] || a.action;
+        TICKER: "New ticker", CIK: "New SEC number", SELLING: "Selling" }[a.action] || a.action;
       let extra = "";
       if (a.action === "SELL" && a.ret != null) extra = " · " + pct(a.ret) + (a.long_term ? " · long-term" : " · short-term");
       if (a.action === "BUY" && a.rank != null) extra = " · " + topPct(a.rank) + (isV2(state) ? " of its sector" : "");
@@ -124,8 +127,17 @@
       }
     }
     const recentAlerts = (state.alerts || []).filter((a) => daysUntil(a.date) > -90);
+    const said = { sold: "The model sold it.", selling: "The model sells it at the next close." };
     for (const a of recentAlerts) {
-      items.push(`<div class="todo-item sell"><div class="t">${esc(a.ticker)}: ${String(a.item).startsWith("NT ") ? "form" : "8-K item"} ${esc(a.item)} on ${fmtDate(a.date)}</div><div class="r">${esc(a.what)}. ${a.action === "sold" ? "The model sold it." : "Check the filing before the next review."} ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Filing</a>` : ""}</div></div>`);
+      const what = esc(a.what) + (a.kind_text ? ": " + esc(a.kind_text) : "") + (a.note ? " (" + esc(a.note) + ")" : "");
+      items.push(`<div class="todo-item sell"><div class="t">${esc(a.ticker)}: ${String(a.item).startsWith("NT ") ? "form" : "8-K item"} ${esc(a.item)} on ${fmtDate(a.date)}</div><div class="r">${what}. ${said[a.action] || "Check the filing before the next review."} ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Filing</a>` : ""}</div></div>`);
+    }
+    for (const w of (state.would_sell || []).filter((x) => daysUntil(x.date) > -90)) {
+      items.push(`<div class="todo-item hold"><div class="t">Dry run: would sell ${esc(w.ticker)} <span class="note">${esc(w.name || "")} · ${fmtDate(w.date)}</span></div><div class="r">${esc(w.reason)}. Not sold: this rule sells from ${fmtDate((state.daily_check || {}).sell_new_from)}.</div></div>`);
+    }
+    for (const f of (state.flags || []).filter((x) => daysUntil(x.date) > -30)) {
+      if (/^(8-K item|form) /.test(String(f.what || ""))) continue;     // listed above with its filing
+      items.push(`<div class="todo-item hold"><div class="t">${esc(f.ticker)}: flag on ${fmtDate(f.date)}</div><div class="r">${esc(f.what)}. Nothing is sold on a flag; check the news.</div></div>`);
     }
     $("todo").innerHTML = items.length ? items.join("") :
       `<p class="empty">Nothing to do until the next review on ${fmtDate(state.next_review_due)}.</p>`;
@@ -156,7 +168,7 @@
     const h = state.history || [];
     const el = $("chart");
     if (h.length < 2) {
-      el.innerHTML = "<p class='empty'>The chart starts after the first weekly update following the first review.</p>";
+      el.innerHTML = "<p class='empty'>The chart starts after the first update following the first review.</p>";
       return;
     }
     const series = [["portfolio", "Model", "var(--accent)"], ["SPY", "SPY", "var(--spy)"], ["QUAL", "QUAL", "var(--qual)"]]
@@ -186,6 +198,8 @@
 
   const GATES_1 = [["gate_profit", "profit"], ["gate_cash", "cash"], ["gate_cfa", "cash/assets"], ["gate_debt", "debt"]];
   const GATES_2 = GATES_1.concat([["gate_mom", "trend"], ["gate_iss", "new shares"]]);
+  const GATES_BANK = [["gate_profit", "profit"], ["gate_capital", "capital"], ["gate_growth", "loan growth"],
+    ["gate_mom", "trend"], ["gate_iss", "new shares"]];
 
   function renderReview(state, review) {
     if (!review) {
@@ -207,25 +221,34 @@
       `${counts.join(", ")}${review.unfilled_slots ? ", " + review.unfilled_slots + " slots left in cash" : ""}.</p>` +
       (review.coverage ? `<p class="note">Data: ${review.coverage.with_trend} of ${review.coverage.scored} scored companies had a 12-month price trend, ` +
         `${review.coverage.with_share_change} a share count from a year earlier and ${review.coverage.with_ebit} an operating profit (EBIT) figure; ` +
-        `without EBIT, value is measured by cash flow ÷ EV alone.</p>` : "");
+        `without EBIT, value is measured by cash flow ÷ EV alone.</p>` : "") +
+      ((review.ranking || []).some((r) => r.sector === "Banks") ? `<p class="note">Banks (rules 2.2) are ranked only against each other: half on marked capital ` +
+        `(equity after goodwill, other intangibles and losses on bonds held to maturity, as a share of tangible assets; more is better), half on slow loan growth ` +
+        `over 3 years. A bank must make a profit for its shareholders, not be in the weakest 20% of banks for capital or the fastest 20% for loan growth, and pass ` +
+        `the usual trend and new-share checks; one in the weakest 20% for capital at a review is sold.</p>` : "");
     const sec = review.sectors || [];
     $("sectors-box").hidden = !sec.length;
     $("sectors").innerHTML = "<tr><th>Sector</th><th class='num'>Slots</th><th class='num'>Held</th></tr>" +
       sec.map((r) => `<tr><td>${esc(r.sector)}</td><td class="num">${r.slots}</td><td class="num">${r.held}</td></tr>`).join("");
     const held = new Set(state.positions.map((p) => p.ticker));
     const gates = v2 ? GATES_2 : GATES_1;
-    const failed = (r) => '<span class="pill fail">' + gates.filter(([k]) => r[k] === false).map(([, label]) => label).join(", ") + "</span>";
+    const isBank = (r) => r.sector === "Banks";
+    const failed = (r) => '<span class="pill fail">' + (isBank(r) ? GATES_BANK : gates).filter(([k]) => r[k] === false).map(([, label]) => label).join(", ") + "</span>";
+    const banks = (review.ranking || []).some(isBank);
     const draw = () => {
       const all = $("show-all").checked;
       const rows = review.ranking.filter((r) => all || r.passes);
       let head, body;
       if (v2) {
         head = "<tr><th>#</th><th>Ticker</th><th>Company</th><th>Sector</th><th>Rank in sector</th><th class='num'>Cash flow / assets</th>" +
-          "<th class='num'>Debt / assets</th><th class='num'>EBIT / EV</th><th class='num'>Cash flow / EV</th><th class='num'>12-month trend</th>" +
+          "<th class='num'>Debt / assets</th><th class='num'>EBIT / EV</th><th class='num'>Cash flow / EV</th>" +
+          (banks ? "<th class='num'>Marked capital</th><th class='num'>Loan growth, 3 years</th>" : "") + "<th class='num'>12-month trend</th>" +
           "<th class='num'>Share change</th><th>Buy checks</th><th></th></tr>";
         body = rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.ticker)}</b></td><td>${esc(r.name)}</td><td>${esc(r.sector)}</td>` +
           `<td>${topPct(r.composite_pct)}</td><td class="num">${num(r.cfa, 3)}</td><td class="num">${num(r.da, 3)}</td>` +
-          `<td class="num">${num(r.ebit_ev, 3)}</td><td class="num">${num(r.ocf_ev, 3)}</td><td class="num ${cls(r.mom)}">${pct(r.mom, 0)}</td>` +
+          `<td class="num">${num(r.ebit_ev, 3)}</td><td class="num">${num(r.ocf_ev, 3)}</td>` +
+          (banks ? `<td class="num">${r.capital == null ? "–" : share(r.capital, 1)}</td><td class="num">${r.loan_growth == null ? "–" : pct(r.loan_growth, 1) + "/yr"}</td>` : "") +
+          `<td class="num ${cls(r.mom)}">${pct(r.mom, 0)}</td>` +
           `<td class="num">${pct(r.share_growth, 1)}</td><td>${r.passes ? '<span class="pill">pass</span>' : failed(r)}</td>` +
           `<td>${held.has(r.ticker) ? "held" : ""}</td></tr>`).join("");
       } else {
@@ -286,21 +309,22 @@
 
   function renderCompare(c) {
     $("bt-section").hidden = false;
-    const r21 = c.rules["2.1"] || {}, r2 = c.rules["2.0"] || {}, r1 = c.rules["1.1"] || {};
-    const m21 = r21.metrics || {}, m2 = r2.metrics || {}, m1 = r1.metrics || {};
+    const r21 = c.rules["2.1"] || {}, r2 = c.rules["2.0"] || {}, r1 = c.rules["1.1"] || {}, r22 = c.rules["2.2"] || {};
+    const m21 = r21.metrics || {}, m2 = r2.metrics || {}, m1 = r1.metrics || {}, m22 = r22.metrics || {};
     const d = c.decision || {}, d21 = c.decision_2_1 || {}, ewh = d21.ew_hold_from_first_review || {};
     $("bt-summary").innerHTML = `<p>All rule sets run on the same ${c.reviews_count} reviews from ${fmtDate(c.first_review)} to ` +
       `${fmtDate(c.last_review)}, valued to ${fmtDate(c.end)}. Each review used only SEC figures filed before that date and the ` +
       `S&amp;P 500 members on that date. Growth of 100, before tax:</p>`;
-    const series = [["r21", "Rules 2.1 (live)", "var(--accent)", 2.4], ["r20", "Rules 2.0", "#3d6fb6"], ["r11", "Rules 1.1", "#7b8794"],
-      ["EW", "Equal-weight universe", "#b5b4ad"], ["SPY", "SPY", "var(--spy)"]];
+    const series = [["r22", "Rules 2.2 (live: 2.1 with banks)", "var(--accent)", 2.4], ["r21", "Rules 2.1", "#a3612a"], ["r20", "Rules 2.0", "#3d6fb6"],
+      ["r11", "Rules 1.1", "#7b8794"], ["EW", "Equal-weight universe", "#b5b4ad"], ["SPY", "SPY", "var(--spy)"]];
     lineChart($("bt-chart"), c.curve, series.filter((s) => c.curve.some((p) => p[s[0]] != null)));
     const row = (label, s, afterTax) => s && s.cagr != null ? `<tr><td>${label}</td><td class="num">${pct(s.cagr)}</td>` +
       `<td class="num">${afterTax == null ? "–" : pct(afterTax)}</td><td class="num">${share(s.volatility, 1)}</td>` +
       `<td class="num">${pct(s.max_drawdown)}</td><td class="num">${num(s.sharpe, 2)}</td></tr>` : "";
     $("bt-metrics").innerHTML = "<tr><th></th><th class='num'>Yearly return, $, before tax</th><th class='num'>Yearly return, ₹, after tax</th>" +
       "<th class='num'>Volatility</th><th class='num'>Worst fall</th><th class='num'>Sharpe</th></tr>" +
-      row("Rules 2.1 (live)", m21.model, r21.after_tax && r21.after_tax.cagr_inr) +
+      row("Rules 2.2 (live: 2.1 with banks)", m22.model, r22.after_tax && r22.after_tax.cagr_inr) +
+      row("Rules 2.1", m21.model, r21.after_tax && r21.after_tax.cagr_inr) +
       row("Rules 2.0", m2.model, r2.after_tax && r2.after_tax.cagr_inr) + row("Rules 1.1", m1.model, r1.after_tax && r1.after_tax.cagr_inr) +
       row("Equal-weight universe", m1.EW) + row("SPY held throughout", m1.SPY, c.spy_after_tax && c.spy_after_tax.cagr_inr) +
       row(`QUAL (from ${fmtDate(m1.QUAL && m1.QUAL.start)})`, m1.QUAL);
@@ -315,19 +339,21 @@
         `${ewh.companies == null ? "–" : ewh.companies} companies with prices at the first review and never selling earned ${pct(ewh.cagr)} a year before tax, against ` +
         `${pct(m1.SPY && m1.SPY.cagr)} for SPY. In the 15 December study, never selling trailed SPY from every later start (2014 to 2022), so 2.1 is judged on live results, not on this test. ` : "") +
       [alpha("Rules 2.1", m21.model), alpha("Rules 2.0", m2.model), alpha("Rules 1.1", m1.model)].filter(Boolean).join(" ") +
-      " A t-value below about 2 means the difference could easily be luck.";
+      " A t-value below about 2 means the difference could easily be luck." + bankText(c) + dailyText(c);
     const byYear = (rs) => { const o = {}; for (const r of rs.years || []) o[r.year] = r; return o; };
-    const y21 = byYear(r21), y2 = byYear(r2), y1 = byYear(r1);
+    const y21 = byYear(r21), y2 = byYear(r2), y1 = byYear(r1), y22 = byYear(r22);
     const base = (r21.years && r21.years.length ? r21.years : r2.years) || [];
     const yr = (v) => (v == null ? "–" : pct(v));
-    $("bt-years").innerHTML = "<tr><th>Year</th><th class='num'>Rules 2.1</th><th class='num'>Rules 2.0</th><th class='num'>Rules 1.1</th><th class='num'>Equal-weight</th><th class='num'>SPY</th></tr>" +
+    $("bt-years").innerHTML = "<tr><th>Year</th><th class='num'>Rules 2.1</th>" + (r22.years ? "<th class='num'>Rules 2.2</th>" : "") +
+      "<th class='num'>Rules 2.0</th><th class='num'>Rules 1.1</th><th class='num'>Equal-weight</th><th class='num'>SPY</th></tr>" +
       base.map((r) => { const v = (y21[r.year] || {}).model; return `<tr><td>${r.year}${r.partial ? " (part)" : ""}</td><td class="num ${cls(v)}">${yr(v)}</td>` +
+        (r22.years ? `<td class="num">${yr((y22[r.year] || {}).model)}</td>` : "") +
         `<td class="num">${yr((y2[r.year] || {}).model)}</td><td class="num">${yr((y1[r.year] || {}).model)}</td><td class="num">${yr(r.EW)}</td><td class="num">${yr(r.SPY)}</td></tr>`; }).join("");
     const t21 = r21.trades || {}, t2 = r2.trades || {}, t1 = r1.trades || {}, cov = r2.coverage || {}, tax = c.tax_assumptions || {};
     const years = (days) => (days == null ? "–" : num(days / 365.25, 1));
     const ev = c.events || {};
     const evSales = (t) => (t.event_sales || []).length;
-    const evText = ev.modelled ? `Very bad events between reviews are replayed from every company's 8-K history (${num(ev.read, 0)} of ${num(ev.companies, 0)} companies read): ` +
+    const evText = ev.modelled ? `${ev.check === "daily" ? "The daily check is replayed on every trading day" : "Very bad events between reviews are replayed"} from every company's SEC filing history (${num(ev.read, 0)} of ${num(ev.companies, 0)} companies read): ` +
       `${evSales(t21)} sale${evSales(t21) === 1 ? "" : "s"} under 2.1, ${evSales(t2)} under 2.0, ${evSales(t1)} under 1.1` +
       ((t21.event_sales || []).concat(t2.event_sales || []).length ? ` (${[...new Set((t21.event_sales || []).concat(t2.event_sales || [], t1.event_sales || []).map((x) => x.ticker + " " + String(x.sold_on).slice(0, 4)))].join(", ")})` : "") + ". " :
       "Very bad events between reviews are not included. ";
@@ -340,7 +366,29 @@
       `and ${num(cov.scored_avg, 0)} of ${num(cov.active_avg, 0)} eligible companies were scored. Companies later taken over or bankrupt are mostly missing, ` +
       `which flatters the rule sets and the equal-weight universe more than SPY and QUAL, and flatters never selling most. Market values use the latest ` +
       `cover-page share count, adjusted for later stock splits, with counts filed in the wrong unit rescaled (fixed 15 December 2026). Not included: trading costs, ` +
-      `the tax surcharge and new money. One 15-year path is a small sample; 1.1 and 2.0 were fixed before this test was run, 2.1 after.`;
+      `the tax surcharge and new money. One 15-year path is a small sample; 1.1 and 2.0 were fixed before this test was run, 2.1 after; 2.2's rules and pass mark were fixed before its test, but after some of its 2022 data had been looked at.`;
+  }
+
+  function bankText(c) {
+    const d = c.decision_2_2;
+    if (!d) return "";
+    const a = d.after_tax_cagr_inr || {}, w = d.worst_fall || {};
+    const gap = (x) => x == null ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(2) + " points";
+    const held = (d.bank_holdings || []).map((h) => h.ticker + " " + String(h.bought_on).slice(0, 4)).join(", ");
+    return ` Banks (rules 2.2, pass mark fixed on 29 December 2026 before the test: no more than 0.3 points a year below 2.1 after tax and a worst fall no more than 2 points deeper): ` +
+      `${pct(a["2.2"])} a year after tax against ${pct(a["2.1"])} for 2.1 (${gap(d.gap_2_2_vs_2_1)} a year), worst fall ${pct(w["2.2"])} against ${pct(w["2.1"])}: ` +
+      `${d.passes ? "passed" : "failed, so banks stay out"}. On average ${num(d.banks_scored_avg, 1)} banks could be scored at a review` +
+      (held ? `; banks held: ${held}` : "; no bank was bought") + ". SVB is in the test from a stored price history; First Republic and Signature never filed with the SEC and are missing, so no full banking crisis is in the data.";
+  }
+
+  function dailyText(c) {
+    const d = c.daily_check;
+    if (!d) return "";
+    const e = d.effect || {};
+    const one = (k) => e[k] ? `${k} ${pct(e[k].daily.after_tax_cagr_inr)} (weekly ${pct(e[k].weekly.after_tax_cagr_inr)})` : "";
+    return ` Daily check (from 29 December 2026): the text check got ${d.decisions_right} of ${d.known} item 1.03 filings read by hand right ` +
+      `(${d.kinds_right} of ${d.known} also of the right kind)${d.text_check_passes ? ", meeting its pass mark" : ", short of its pass mark"}. ` +
+      `After tax with the daily check against the old weekly one: ${["2.1", "2.0", "1.1"].map(one).filter(Boolean).join(", ")}. Such sales are rare, so these differences decide nothing.`;
   }
 
   function renderBacktest(bt, cmp) {

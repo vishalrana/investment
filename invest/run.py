@@ -703,6 +703,10 @@ def main(argv: List[str]) -> int:
     note = owner_note(today, message, code == 0, reviewed, state["alerts"][n_alerts:],
                       state["actions"][n_actions:], report.get("no_price") or [],
                       report.get("selling"), report.get("would_sell"), report.get("price_flags"))
+    if continued:                                      # the rules changed without a new portfolio (2.1 -> 2.2)
+        what = f"rules {rules.name} now apply"
+        note = (f"Investment engine {today.isoformat()}: {what}", f"{message}\n\nPortfolio: {config.SITE_URL}\n") \
+            if note is None else (f"{note[0]}, {what}", note[1])
     if note is None and not state.get("notes_since"):
         note = first_note(today)
     if os.environ.get("NOTE_DIR", "").strip() and not state.get("daily_note_sent"):

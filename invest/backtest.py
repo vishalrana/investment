@@ -41,6 +41,7 @@ import logging
 import math
 import os
 import sys
+import time
 import zipfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -136,6 +137,7 @@ EXPECTED_1_03 = {
     (1415404, "2026-08-03"): "subsidiary",    # EchoStar: Hughes Satellite Systems
 }
 TEXT_CAP = 200_000    # characters of a filing's text kept with the inputs
+EVENTS_SINCE = dt.date(2010, 1, 1)   # filings read from here, so the text check meets all 15 filings above
 
 
 # ----------------------------------------------------------------------------
@@ -718,16 +720,25 @@ def fetch_prices(tickers: List[str], start: dt.date) -> Tuple[pd.DataFrame, pd.D
     return merged["Close"], merged["Adj Close"], merged["Stock Splits"]
 
 
-def download_companyfacts(client: sec.SecClient, path: Path) -> zipfile.ZipFile:
+def download_companyfacts(client: sec.SecClient, path: Path, attempts: int = 3) -> zipfile.ZipFile:
+    """SEC's bulk file of every company's facts (about 1.4 GB), with retries: a broken connection is common."""
     if not path.exists():
         tmp = path.with_suffix(".part")
-        logger.info("Downloading SEC companyfacts bulk file")
-        with client.session.get(COMPANYFACTS_ZIP_URL, stream=True, timeout=900) as r:
-            r.raise_for_status()
-            with open(tmp, "wb") as f:
-                for chunk in r.iter_content(1 << 20):
-                    f.write(chunk)
-        tmp.replace(path)
+        for attempt in range(1, attempts + 1):
+            logger.info("Downloading SEC companyfacts bulk file (attempt %d)", attempt)
+            try:
+                with client.session.get(COMPANYFACTS_ZIP_URL, stream=True, timeout=900) as r:
+                    r.raise_for_status()
+                    with open(tmp, "wb") as f:
+                        for chunk in r.iter_content(1 << 20):
+                            f.write(chunk)
+                tmp.replace(path)
+                break
+            except requests.RequestException as e:
+                logger.warning("SEC companyfacts download failed: %r", e)
+                if attempt == attempts:
+                    raise
+                time.sleep(30 * attempt)
     return zipfile.ZipFile(path)
 
 
@@ -843,7 +854,7 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
 
     events: Dict[int, List[Dict[str, Any]]] = {}
     unread: List[int] = []
-    since = dates[0] if dates else dt.date(START_YEAR, 1, 1)
+    since = min(dates[0], EVENTS_SINCE) if dates else EVENTS_SINCE
 
     def history_of(cik: int):
         try:
