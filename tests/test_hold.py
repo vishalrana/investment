@@ -89,4 +89,5 @@ def test_late_filing_notices_come_through_as_events():
         "items": ["4.02,9.01", "", "", "1.03"],
         "accessionNumber": ["a1", "a2", "a3", "a4"]}}}
     got = sec.recent_8k_items(subs, dt.date(2026, 12, 15))
-    assert [(g["accn"], g["items"]) for g in got] == [("a1", ["4.02", "9.01"]), ("a2", ["NT 10-K"])]
+    assert [(g["accn"], g["items"]) for g in got] == [("a1", ["4.02", "9.01"]), ("a2", ["NT 10-K"]),
+                                                      ("a3", ["10-K"])]      # annual reports, for the grace check

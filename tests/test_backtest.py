@@ -168,12 +168,23 @@ def test_saved_inputs_reproduce_the_test(tmp_path):
     from invest.run import _clean
     data = synthetic_inputs()
     live, compare = bt.evaluate(data, dt.date(2013, 6, 28))
-    assert set(compare["rules"]) == {"1.1", "2.0", "2.1"} and compare["reviews_count"] == 3
+    assert set(compare["rules"]) == {"1.1", "2.0", "2.1", "2.2"} and compare["reviews_count"] == 3
+    assert set(compare["weekly_check"]) == {"1.1", "2.0", "2.1"} and "decision_2_2" in compare
+    assert compare["daily_check"]["known"] == 0 and not compare["daily_check"]["text_check_passes"]
     bt.save_inputs(data, tmp_path / "cache")
     back = bt.load_inputs(tmp_path / "cache")
     assert back["secmap"] == data["secmap"] and back["sectors"] == data["sectors"] and back["facts"] == data["facts"]
     assert back["factors"] == {"f.zip": b"PK-data"} and list(back["history"]["date"]) == list(data["history"]["date"])
     pd.testing.assert_frame_equal(back["adj"], data["adj"], check_freq=False)
     live2, compare2 = bt.evaluate(back, dt.date(2013, 6, 28))
-    dump = lambda x: json.dumps(_clean(x), sort_keys=True)
+
+    def rounded(x):            # prices come back from CSV within 1e-14, which daily compounding can show
+        if isinstance(x, float):
+            return float(f"{x:.9g}")
+        if isinstance(x, dict):
+            return {k: rounded(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [rounded(v) for v in x]
+        return x
+    dump = lambda x: json.dumps(rounded(_clean(x)), sort_keys=True)
     assert dump(compare2) == dump(compare) and dump(live2) == dump(live)

@@ -18,13 +18,21 @@ Historical test of the rule sets on point-in-time data.
   rupees (Yahoo INR=X), short-term gains 31.2%, long-term (held over 24 months) 13%, dividends 31.2%
   with the 25% US withholding credited, tax paid out of each sale, losses carried forward; SPY held
   throughout gets the same dividend tax and pays 13% on its gain at the end.
-- Very bad events between reviews, as live: each Friday a holding with an 8-K item 1.03 (bankruptcy)
-  or 4.02 (restatement) filed since its purchase is sold at that day's close (portfolio.apply_events),
-  from every company's SEC filing history (all pages).
+- The daily check between reviews, as live since 29 December 2026 (portfolio.daily_check), on every
+  trading day, with each sale booked at the next close: an 8-K item 4.02 (restatement), an item 1.03 when
+  the filing's text shows the company itself filing for bankruptcy or saying it will (sec.bankruptcy_kind),
+  leaving the S&P 500 (absent from the list on two trading days in a row), an annual report still missing
+  after its grace period (form NT 10-K, then no 10-K), and a bank closed by regulators. 1.1, 2.0 and 2.1 also
+  run with the weekly check used before (Fridays; item 1.03 or 4.02 sold at once), to show what changed.
+- Banks (rules 2.2): the S&P 500's Diversified and Regional Banks (past members by SEC SIC code), on bank
+  measures from SEC filings. SVB, which Yahoo no longer prices, is added from a stored price history
+  (invest/data/manual_prices.json) and counts as a total loss from 10 March 2023. First Republic and
+  Signature never filed with the SEC and cannot be added.
 Not modelled: trading costs, surcharge, new money.
 """
 from __future__ import annotations
 
+import bisect
 import datetime as dt
 import gzip
 import io
@@ -100,7 +108,34 @@ RENAMES = {
 
 NEEDED_GAAP = set(sec.NET_INCOME_TAGS + sec.OCF_TAGS + ("Assets",) + sec.EQUITY_TAGS + sec.TOTAL_EQUITY_TAGS
                   + sec.BORROWING_TAGS + sec.LEASE_TAGS + sec.SHARE_COUNT_TAGS + sec.EBIT_TAGS + sec.CASH_TAGS
-                  + sec.SHORT_INVESTMENT_TAGS)
+                  + sec.SHORT_INVESTMENT_TAGS + sec.BANK_TAGS)
+
+# Past members Yahoo no longer prices, with a stored price history (ticker -> CIK, name; prices in the file).
+MANUAL_PRICES_PATH = Path(__file__).resolve().parent / "data" / "manual_prices.json"
+MANUAL_TRACE = {"SIVB": (719739, "SVB Financial Group")}
+# Banks closed by regulators whose holding company the test covers: CIK -> failure (FDIC failed-bank list).
+BANK_FAILURES = {719739: {"date": "2023-03-10", "name": "Silicon Valley Bank"}}
+# The 15 item 1.03 filings since 2010 by the companies the test covered before banks, read by hand on 29
+# December 2026: what each reports. The daily check's pass mark is that its text check gets the sale
+# decision right for all 15 (own petitions and notices sell; the rest are flagged).
+EXPECTED_1_03 = {
+    (1326160, "2011-07-07"): "unrelated",     # Duke Energy: merger papers, no item 1.03 in the document
+    (6201, "2011-11-29"): "own",              # AMR Corp: petition
+    (732717, "2012-01-13"): "unrelated",      # AT&T: credit agreement, heading mislabelled 1.03
+    (6201, "2013-10-23"): "plan",
+    (1064728, "2016-04-13"): "own",           # Peabody Energy
+    (1064728, "2017-03-20"): "plan",
+    (1013871, "2017-06-14"): "subsidiary",    # NRG: GenOn
+    (1013871, "2017-12-18"): "subsidiary",
+    (1031296, "2018-04-05"): "subsidiary",    # FirstEnergy: FirstEnergy Solutions
+    (1004980, "2019-01-14"): "notice",        # PG&E: 15-day notice that it will file
+    (1004980, "2019-01-29"): "own",
+    (1004980, "2020-06-24"): "plan",
+    (895126, "2020-06-29"): "own",            # Chesapeake Energy
+    (895126, "2021-01-19"): "plan",
+    (1415404, "2026-08-03"): "subsidiary",    # EchoStar: Hughes Satellite Systems
+}
+TEXT_CAP = 200_000    # characters of a filing's text kept with the inputs
 
 
 # ----------------------------------------------------------------------------
@@ -260,6 +295,8 @@ class TaxLedger:
             cik = int(a["cik"]) if a.get("cik") is not None else None
             day = dt.date.fromisoformat(a["date"])
             if kind == "SELL":
+                if a.get("zero") and cik in self.pos:      # a failed bank with no price: nothing left
+                    self.pos[cik]["value"] = 0.0
                 self._sell(cik, 1.0, day)
             elif kind == "CIK" and a.get("old_cik") is not None and int(a["old_cik"]) in self.pos:
                 self.pos[cik] = self.pos.pop(int(a["old_cik"]))     # same company, new SEC number
@@ -326,22 +363,46 @@ def review_inputs(day: dt.date, universe_on: Callable[[dt.date], pd.DataFrame], 
     """The unscored table for one review day (the same for every rule set) and what the log needs."""
     uni = universe_on(day)
     active = uni[~uni["sector"].isin(config.EXCLUDED_SECTORS)]
-    metrics = {int(c): (sec.company_metrics(as_of(facts[int(c)], day), day) if int(c) in facts
-                        else {"missing": ["no SEC data"]}) for c in active["cik"]}
+    banks = set(active.loc[active["sector"] == config.BANK_GROUP, "cik"].astype(int))
+
+    def measure(c: int) -> Dict[str, Any]:
+        if c not in facts:
+            return {"missing": ["no SEC data"]}
+        f = as_of(facts[c], day)
+        return sec.bank_metrics(f, day) if c in banks else sec.company_metrics(f, day)
+    metrics = {int(c): measure(int(c)) for c in active["cik"]}
     closes = {t: _recent(hp, t, day) for t in uni["ticker"]}
     return {"table": screen.build_table(uni, metrics, closes, Market(hp, day)), "uni": uni,
             "active": active, "closes": closes}
+
+
+def trading_days(hp: HistPrices, start: dt.date, end: dt.date) -> List[dt.date]:
+    a = hp._adj.get("SPY")
+    if a is None:
+        return []
+    days = a[0].astype(object)
+    return [d for d in days if start <= d <= end]
+
+
+def _between(rows: List[Dict[str, Any]], dates: List[str], lo: str, hi: str) -> List[Dict[str, Any]]:
+    """Rows (sorted by date, with their dates in `dates`) dated from lo to hi."""
+    return rows[bisect.bisect_left(dates, lo):bisect.bisect_right(dates, hi)]
 
 
 def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.date], pd.DataFrame],
              facts: Dict[int, Dict[str, Any]], hp: HistPrices, rules: Optional[rules_mod.Rules] = None,
              fx: Optional[Callable[[dt.date], float]] = None,
              inputs_on: Optional[Callable[[dt.date], Dict[str, Any]]] = None,
-             events: Optional[Dict[int, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
+             events: Optional[Dict[int, List[Dict[str, Any]]]] = None, daily: bool = False,
+             members: Optional[Callable[[dt.date], set]] = None,
+             failures: Optional[Dict[int, Dict[str, Any]]] = None) -> Dict[str, Any]:
     """Run one rule set through history. universe_on(day) returns the members on that day with
     ticker, name, sector, cik (already traced to current tickers and CIKs). inputs_on(day) may supply
-    cached review inputs so that several rule sets share them. events (CIK -> 8-K filings, as
-    sec.event_history gives them) replays the weekly check for very bad events; None skips it."""
+    cached review inputs so that several rule sets share them. events (CIK -> SEC filings, as
+    sec.event_history gives them; item 1.03 rows with the "kind" read from their text) replays the check
+    between reviews; None skips it. daily=True replays the daily check (portfolio.daily_check) on every
+    trading day, with members(day) the CIKs in the S&P 500 on that day and failures the failed banks
+    (CIK -> {date, name}); daily=False the weekly check used before 29 December 2026."""
     rules = rules or rules_mod.V1_1
     fx = fx or (lambda d: 1.0)
     inputs_on = inputs_on or (lambda d: review_inputs(d, universe_on, facts, hp))
@@ -352,6 +413,10 @@ def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.dat
     log: List[Dict[str, Any]] = []
     ew_value, ew_base = 100.0, {}
     last_day = reviews[0]
+    weeks = set(fridays(reviews[0], end))
+    trading = set(trading_days(hp, reviews[0], max(weeks) if weeks else end)) if daily else set()
+    days = sorted(review_set | weeks | trading)
+    by_cik = {int(c): (rows, [f["date"] for f in rows]) for c, rows in (events or {}).items()}
 
     def ew_now(day: dt.date) -> float:
         if not ew_base:
@@ -359,18 +424,28 @@ def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.dat
         ratios = [(hp.adj_at(t, day)[1] or base) / base for t, base in ew_base.items()]
         return ew_value * float(np.mean(ratios))
 
-    for day in sorted(review_set | set(fridays(reviews[0], end))):
+    for day in days:
         last_day = day
+        iso = day.isoformat()
         px = AsOf(hp, day)
         portfolio.update_values(state, px)
         ledger.roll(hp, day)
+        if daily:
+            portfolio.book_pending(state, hp.adj_at("SPY", day)[0] or day)
+            ledger.mirror(state["actions"])
         portfolio.scheduled_sells(state, day)
         ledger.mirror(state["actions"])
-        if events and state["positions"]:
-            iso = day.isoformat()
-            portfolio.apply_events(state, {p["ticker"]: [f for f in events.get(int(p["cik"]), ())
-                                                        if p["bought_on"] <= f["date"] <= iso]
-                                           for p in state["positions"]}, day)
+        if state["positions"] and (events is not None or daily) and (not daily or day in trading):
+            got = {}
+            for p in state["positions"]:
+                rows, dates = by_cik.get(int(p["cik"]), ([], []))
+                got[p["ticker"]] = _between(rows, dates, p["bought_on"], iso)
+            if daily:
+                present = (lambda p, m=members(day): int(p["cik"]) in m) if members is not None else None
+                failed = {c: f for c, f in (failures or {}).items() if f["date"] <= iso}
+                portfolio.daily_check(state, day, got, present, failed, sell_new=True)
+            else:
+                portfolio.apply_events(state, got, day)
             ledger.mirror(state["actions"])
         if day in review_set:
             got = inputs_on(day)
@@ -398,19 +473,21 @@ def simulate(reviews: List[dt.date], end: dt.date, universe_on: Callable[[dt.dat
                 "with_momentum": int(scored["mom"].notna().sum()) if "mom" in scored else None,
                 "with_share_growth": int(scored["share_growth"].notna().sum()) if "share_growth" in scored else None,
                 "with_ebit": int(scored["ebit_ev"].notna().sum()) if "ebit_ev" in scored else None,
+                "banks_scored": int((scored["sector"] == config.BANK_GROUP).sum()),
+                "banks_bought": [p["ticker"] for p in state["positions"] if p["sector"] == config.BANK_GROUP],
                 "cash_share": round(state["cash"] / nav_before, 4) if nav_before else None,
                 "turnover": round(sold_value / nav_before, 4) if nav_before else None,
             })
             logger.info("Rules %s, %s: %d members, %d traced, %d scored, %d passed; %d buys, %d sells, %d trims",
                         rules.name, day, log[-1]["members"], len(uni), summary["scored"], summary["passed"],
                         summary["buys"], summary["sells"], log[-1]["trims"])
-        if state["inception_date"]:
+        if state["inception_date"] and (day in weeks or day in review_set):
             curve.append({"date": day.isoformat(), "model": round(portfolio.nav(state), 4),
                           "after_tax": round(ledger.nav(), 4),
                           "EW": round(ew_now(day), 4), "cash": round(float(state["cash"]), 4),
                           "n": len(state["positions"])})
     return {"curve": curve, "reviews": log, "closed": state["closed"], "positions": state["positions"],
-            "trims": state.get("trims", []),
+            "trims": state.get("trims", []), "alerts": state["alerts"],
             "tax": {"gains_tax_inr": ledger.gains_tax_inr, "dividend_tax_inr": ledger.div_tax_inr,
                     "liquidation_value": ledger.liquidation_value(last_day), "last_day": last_day.isoformat()}}
 
@@ -667,7 +744,52 @@ def _trace(ticker: str, by_ticker: Dict[str, Any], secmap: Dict[str, Tuple[int, 
             return cand, int(r.cik), r.name
         if cand in secmap:
             return cand, secmap[cand][0], secmap[cand][1].title()
+    if ticker in MANUAL_TRACE:
+        return ticker, MANUAL_TRACE[ticker][0], MANUAL_TRACE[ticker][1]
     return None
+
+
+def manual_prices(index: pd.DatetimeIndex, path: Path = MANUAL_PRICES_PATH) -> Dict[str, pd.Series]:
+    """Daily closes for the tickers in the stored file, on the trading days of `index`: each month-end
+    close on the month's last trading day, the daily points as given, carried forward to `until`."""
+    try:
+        blob = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    days = pd.DatetimeIndex(index).sort_values()
+    for ticker, spec in blob.items():
+        if ticker.startswith("_"):
+            continue
+        points = {}
+        for month, v in (spec.get("monthly") or {}).items():
+            in_month = days[(days.year == int(month[:4])) & (days.month == int(month[5:7]))]
+            if len(in_month):
+                points[in_month[-1]] = float(v)
+        for d, v in (spec.get("daily") or {}).items():
+            points[pd.Timestamp(d)] = float(v)
+        if not points:
+            continue
+        s = pd.Series(points).sort_index()
+        span = days[(days >= s.index[0]) & (days <= pd.Timestamp(spec.get("until") or s.index[-1]))]
+        out[ticker] = s.reindex(span.union(s.index)).ffill().reindex(span)
+    return out
+
+
+def overlay_manual(close: pd.DataFrame, adj: pd.DataFrame, splits: pd.DataFrame
+                   ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Adds the stored price histories for tickers Yahoo has no prices for."""
+    ref = adj["SPY"].dropna().index if "SPY" in adj else adj.index
+    add = {t: s_ for t, s_ in manual_prices(ref).items() if t not in adj or adj[t].dropna().empty}
+    if not add:
+        return close, adj, splits
+    idx = close.index.union(adj.index).union(next(iter(add.values())).index)
+    extra = pd.DataFrame(add).reindex(idx)
+    close = pd.concat([close.drop(columns=list(add), errors="ignore").reindex(idx), extra], axis=1)
+    adj = pd.concat([adj.drop(columns=list(add), errors="ignore").reindex(idx), extra], axis=1)
+    splits = pd.concat([splits.drop(columns=list(add), errors="ignore").reindex(idx),
+                        pd.DataFrame(0.0, index=idx, columns=list(add))], axis=1)
+    return close, adj, splits
 
 
 def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra_tickers: Iterable[str] = (),
@@ -689,6 +811,8 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
         all_tickers |= set(members_on(history, day) or [])
     traced = {t: _trace(t, by_ticker, secmap) for t in sorted(all_tickers)}
     sectors = {int(r.cik): r.sector for r in current.itertuples(index=False)}
+    banks = {int(r.cik) for r in current.itertuples(index=False)
+             if str(getattr(r, "sub_industry", "")) in config.BANK_SUB_INDUSTRIES}
     subs_seen: Dict[int, Dict[str, Any]] = {}
     for t, hit in traced.items():
         if hit and hit[1] not in sectors:
@@ -700,9 +824,13 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
                 subs_seen[hit[1]] = subs
             sic = pd.to_numeric(subs.get("sic"), errors="coerce")
             sectors[hit[1]] = sic_sector(None if pd.isna(sic) else int(sic))
-    logger.info("Tickers: %d seen, %d traced to a CIK", len(traced), sum(v is not None for v in traced.values()))
+            if not pd.isna(sic) and int(sic) in config.BANK_SICS:
+                banks.add(hit[1])
+    logger.info("Tickers: %d seen, %d traced to a CIK; %d banks", len(traced),
+                sum(v is not None for v in traced.values()), len(banks))
 
-    ciks = sorted({hit[1] for hit in traced.values() if hit and sectors.get(hit[1]) not in config.EXCLUDED_SECTORS})
+    ciks = sorted({hit[1] for hit in traced.values()
+                   if hit and (sectors.get(hit[1]) not in config.EXCLUDED_SECTORS or hit[1] in banks)})
     zpath = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "companyfacts.zip"
     facts: Dict[int, Dict[str, Any]] = {}
     with download_companyfacts(client, zpath) as zf:
@@ -719,7 +847,19 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
 
     def history_of(cik: int):
         try:
-            return cik, sec.event_history(client, cik, since, submissions=subs_seen.get(cik)), None
+            subs = subs_seen.get(cik) or client.submissions(cik) or {}
+            rows = sec.event_history(client, cik, since, submissions=subs)
+            names_ = sec.registrant_names(subs)
+            for r in rows:
+                if "1.03" in r["items"]:
+                    r["names"] = names_
+                    try:
+                        text = sec.filing_text(client, r.get("doc_url"))
+                    except sec.FetchError as e:
+                        logger.warning("Text of %s not read: %s", r.get("doc_url"), e)
+                        text = None
+                    r["text"] = text[:TEXT_CAP] if text else None
+            return cik, rows, None
         except sec.FetchError as e:
             return cik, None, e
 
@@ -731,14 +871,15 @@ def gather(today: dt.date, dates: Iterable[dt.date], price_start: dt.date, extra
             else:
                 events[cik] = rows
     sells = sum(any(i in config.SELL_EVENT_ITEMS for i in f["items"]) for fs in events.values() for f in fs)
-    logger.info("8-K history for %d of %d companies; %d bankruptcy or restatement filings since %s",
-                len(events), len(ciks), sells, since)
+    texts = sum(bool(f.get("text")) for fs in events.values() for f in fs if "1.03" in f["items"])
+    logger.info("8-K history for %d of %d companies; %d bankruptcy or restatement filings since %s; %d item "
+                "1.03 texts read", len(events), len(ciks), sells, since, texts)
 
-    yahoo = sorted({hit[0] for hit in traced.values() if hit} | set(BENCHMARKS) | {RF_TICKER, FX_TICKER}
-                   | set(extra_tickers))
+    yahoo = sorted({hit[0] for hit in traced.values() if hit and hit[0] not in MANUAL_TRACE}
+                   | set(BENCHMARKS) | {RF_TICKER, FX_TICKER} | set(extra_tickers))
     close, adj, splits = fetch_prices(yahoo, price_start)
     data = {"today": today, "current": current, "history": history, "secmap": secmap, "sectors": sectors,
-            "facts": facts, "close": close, "adj": adj, "splits": splits, "factors": {},
+            "banks": sorted(banks), "facts": facts, "close": close, "adj": adj, "splits": splits, "factors": {},
             "history_source": history_source,
             "events": events, "events_meta": {"since": since.isoformat(), "companies": len(ciks),
                                               "read": len(events), "unread": unread}}
@@ -761,7 +902,8 @@ def save_inputs(data: Dict[str, Any], folder: Path) -> None:
                         for d, t in zip(data["history"]["date"], data["history"]["tickers"])],
             "secmap": {k: list(v) for k, v in data["secmap"].items()},
             "history_source": data.get("history_source", "pinned"),
-            "sectors": {str(k): v for k, v in data["sectors"].items()}}
+            "sectors": {str(k): v for k, v in data["sectors"].items()},
+            "banks": sorted(int(c) for c in data.get("banks") or [])}
     with gzip.open(folder / "meta.json.gz", "wt", encoding="utf-8") as f:
         json.dump(meta, f)
     with gzip.open(folder / "facts.json.gz", "wt", encoding="utf-8") as f:
@@ -799,6 +941,7 @@ def load_inputs(folder: Path) -> Dict[str, Any]:
             "history_source": meta.get("history_source", "pinned"),   # exports before 26 December 2026
             "history": history, "secmap": {k: (int(v[0]), str(v[1])) for k, v in meta["secmap"].items()},
             "sectors": {int(k): v for k, v in meta["sectors"].items()}, "facts": facts,
+            "banks": [int(c) for c in meta.get("banks") or []],      # exports before 29 December 2026: none
             "factors": {p.name: p.read_bytes() for p in folder.glob("*.zip")}, **frames}
 
 
@@ -807,11 +950,44 @@ def run(today: dt.date) -> Dict[str, Any]:
     return evaluate(gather(today, reviews, dt.date(START_YEAR - 1, 1, 1)), today)
 
 
+def classify_events(events: Optional[Dict[int, List[Dict[str, Any]]]], banks: Iterable[int]
+                    ) -> List[Dict[str, Any]]:
+    """Reads each item 1.03 filing's text (sec.bankruptcy_kind) and stores its kind on the row; returns the
+    report of every such filing, with the kind expected for the 15 read by hand (EXPECTED_1_03)."""
+    report = []
+    banks = set(int(c) for c in banks)
+    for cik, rows in (events or {}).items():
+        for f in rows:
+            if "1.03" not in f["items"]:
+                continue
+            kind, why = sec.bankruptcy_kind(f.get("text"), f.get("names") or [], bank=int(cik) in banks)
+            f["kind"] = kind
+            expected = EXPECTED_1_03.get((int(cik), f["date"]))
+            report.append({"cik": int(cik), "date": f["date"], "name": (f.get("names") or [""])[0],
+                           "kind": kind, "sells": kind in config.BANKRUPTCY_SELL_KINDS, "expected": expected,
+                           "decision_right": None if expected is None else
+                           (kind in config.BANKRUPTCY_SELL_KINDS) == (expected in config.BANKRUPTCY_SELL_KINDS),
+                           "kind_right": None if expected is None else kind == expected,
+                           "sentence": why[:300], "url": f.get("url")})
+    return sorted(report, key=lambda r: (r["date"], r["cik"]))
+
+
+def daily_sales(res: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Sales made between reviews: 8-K items, leaving the S&P 500, a late annual report, a failed bank."""
+    keys = ("8-K item", "left the S&P 500 (not in the list", "annual report still not filed", "its bank,")
+    return [{k: c.get(k) for k in ("ticker", "name", "bought_on", "sold_on", "return", "reason")}
+            for c in res["closed"] if str(c.get("reason", "")).startswith(keys)]
+
+
 def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
-    """The historical test of both rule sets on gathered (or loaded) inputs; no network."""
+    """The historical test of every rule set on gathered (or loaded) inputs; no network."""
     current, history, secmap, sectors, facts = (data["current"], data["history"], data["secmap"],
                                                 data["sectors"], data["facts"])
     by_ticker = {r.ticker: r for r in current.itertuples(index=False)}
+    banks = set(int(c) for c in data.get("banks") or [])
+    banks |= {int(r.cik) for r in current.itertuples(index=False)
+              if str(getattr(r, "sub_industry", "")) in config.BANK_SUB_INDUSTRIES}
+    banks |= {c for c, _ in MANUAL_TRACE.values()}
 
     def trace(ticker: str) -> Optional[Tuple[str, int, str]]:
         return _trace(ticker, by_ticker, secmap)
@@ -822,22 +998,39 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         all_tickers |= set(members_on(history, day) or [])
     traced = {t: trace(t) for t in sorted(all_tickers)}
 
+    def sector_of(cik: int) -> str:
+        if cik in banks:
+            return config.BANK_GROUP
+        return sectors.get(cik, "Unknown")
+
     def universe_on(day: dt.date) -> pd.DataFrame:
         names = members_on(history, day)
         names = list(current["ticker"]) if names is None else names
         rows, seen = [], set()
         for t in names:
             hit = traced.get(t) or trace(t)
-            if not hit or hit[1] in seen or sectors.get(hit[1], "Unknown") == "Unknown":
+            if not hit or hit[1] in seen or sector_of(hit[1]) == "Unknown":
                 continue
             seen.add(hit[1])
-            rows.append({"ticker": hit[0], "name": hit[2], "sector": sectors.get(hit[1], "Unknown"),
+            rows.append({"ticker": hit[0], "name": hit[2], "sector": sector_of(hit[1]),
                          "sub_industry": "", "cik": hit[1], "source": "history"})
         df = pd.DataFrame(rows)
         df.attrs["members"] = len(names)
         return df
 
-    close, adj, splits = data["close"], data["adj"], data["splits"]
+    hist_dates = list(history["date"])
+    member_sets: Dict[Any, set] = {}
+
+    def members(day: dt.date) -> set:
+        """CIKs in the S&P 500 on `day` (the current list after the history ends), as universe_on traces them."""
+        i = bisect.bisect_right(hist_dates, day) - 1
+        key = "current" if i < 0 or (day - hist_dates[-1]).days > 45 else i
+        if key not in member_sets:
+            names = list(current["ticker"]) if key == "current" else history["tickers"].iat[i]
+            member_sets[key] = {hit[1] for hit in ((traced.get(t) or trace(t)) for t in names) if hit}
+        return member_sets[key]
+
+    close, adj, splits = overlay_manual(data["close"], data["adj"], data["splits"])
     yahoo = sorted({hit[0] for hit in traced.values() if hit} | set(BENCHMARKS) | {RF_TICKER, FX_TICKER})
     raw = unsplit_closes(close, splits)
     hp = HistPrices(adj, raw, close, splits)
@@ -856,16 +1049,24 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
             cache[day] = review_inputs(day, universe_on, facts, hp)
         return cache[day]
 
-    results: Dict[str, Dict[str, Any]] = {}
     events = data.get("events")
-    for rules in (rules_mod.V1_1, rules_mod.V2_0, rules_mod.V2_1):
-        res = simulate(reviews, end, universe_on, facts, hp, rules, fx, inputs_on, events)
+    filings_1_03 = classify_events(events, banks)
+    failures = {c: f for c, f in BANK_FAILURES.items()}
+    results: Dict[str, Dict[str, Any]] = {}
+    weekly: Dict[str, Dict[str, Any]] = {}
+    for rules in (rules_mod.V1_1, rules_mod.V2_0, rules_mod.V2_1, rules_mod.V2_2):
+        res = simulate(reviews, end, universe_on, facts, hp, rules, fx, inputs_on, events, daily=True,
+                       members=members, failures=failures)
         add_benchmarks(res["curve"], hp)
         results[rules.name] = res
+        if not rules.banks:            # the weekly check used before 29 December 2026, for comparison
+            old = simulate(reviews, end, universe_on, facts, hp, rules, fx, inputs_on, events, daily=False)
+            add_benchmarks(old["curve"], hp)
+            weekly[rules.name] = old
     days = [dt.date.fromisoformat(p["date"]) for p in results["1.1"]["curve"]]
     spy_values, spy_liquidation = index_after_tax(days, hp, fx)
     spy_at = {d.isoformat(): round(v, 4) for d, v in zip(days, spy_values)}
-    for res in results.values():
+    for res in list(results.values()) + list(weekly.values()):
         for p in res["curve"]:
             p["SPY_after_tax"] = spy_at.get(p["date"])
     start_day, end_day = days[0], days[-1]
@@ -885,8 +1086,7 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
                 "cagr_usd": (liquidation / 100.0) ** (1 / years) - 1,
                 "cagr_inr": (liquidation * fx(end_day) / (100.0 * fx(start_day))) ** (1 / years) - 1}
 
-    def summary(name: str) -> Dict[str, Any]:
-        res, rules = results[name], rules_mod.ALL[name]
+    def summary(res: Dict[str, Any], rules: rules_mod.Rules) -> Dict[str, Any]:
         curve, log = res["curve"], res["reviews"]
         keys = ("model", "EW", "SPY", "QUAL")
         metrics = {k: stats(curve, k, rf) for k in keys}
@@ -899,18 +1099,23 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
             "traced_avg": float(np.mean([r["traced"] for r in log])),
             "scored_avg": float(np.mean([r["scored"] for r in log])),
             "active_avg": float(np.mean([r["active"] for r in log])),
+            "banks_scored_avg": float(np.mean([r.get("banks_scored", 0) for r in log])),
         }
         holding_days = [c["held_days"] for c in res["closed"]]
         turnover = [r["turnover"] for r in log[1:] if r["turnover"] is not None]
         coverage["turnover_per_review_avg"] = float(np.mean(turnover)) if turnover else None
         years = (end_day - start_day).days / 365.25
-        event_sales = [{k: c.get(k) for k in ("ticker", "name", "bought_on", "sold_on", "return", "reason")}
-                       for c in res["closed"] if str(c.get("reason", "")).startswith("8-K item")]
-        trades = {"closed": len(res["closed"]), "trims": len(res["trims"]), "event_sales": event_sales,
+        trades = {"closed": len(res["closed"]), "trims": len(res["trims"]), "event_sales": daily_sales(res),
                   "median_holding_days": float(np.median(holding_days)) if holding_days else None,
                   "long_term_share": float(np.mean([c["long_term"] for c in res["closed"]]))
                   if res["closed"] else None,
                   "sold_per_year": float(sum(turnover) / years) if turnover and years > 0 else None}
+        if rules.banks:
+            trades["bank_holdings"] = [{k: c.get(k) for k in ("ticker", "bought_on", "sold_on", "return", "reason")}
+                                       for c in res["closed"] if c.get("sector") == config.BANK_GROUP] + \
+                [{"ticker": p["ticker"], "bought_on": p["bought_on"], "sold_on": None,
+                  "return": round(float(p["growth"]) - 1, 6), "reason": "still held"}
+                 for p in res["positions"] if p["sector"] == config.BANK_GROUP]
         tax = dict(res["tax"], **after_tax(res["tax"]["liquidation_value"]))
         return {"rules_version": rules.version, "metrics": metrics, "coverage": coverage, "trades": trades,
                 "after_tax": tax, "years": calendar_years(curve, keys + ("after_tax", "SPY_after_tax")),
@@ -922,10 +1127,13 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         "reviews_count": len(reviews),
         "history_source": HISTORY_SOURCES.get(data.get("history_source") or "pinned", "fja05680/sp500"),
         "history_end": history["date"].iat[-1].isoformat(),
-        "events": (dict(data.get("events_meta") or {}, modelled=True) if events is not None
+        "events": (dict(data.get("events_meta") or {}, modelled=True, check="daily") if events is not None
                    else {"modelled": False}),
+        "banks": {"companies": len(banks), "with_facts": sum(int(c) in facts for c in banks),
+                  "manual_prices": sorted(MANUAL_TRACE), "failures": failures},
     }
-    by_rules = {name: summary(name) for name in results}
+    by_rules = {name: summary(res, rules_mod.ALL[name]) for name, res in results.items()}
+    by_weekly = {name: summary(res, rules_mod.ALL[name]) for name, res in weekly.items()}
     spy_after = after_tax(spy_liquidation)
     r11, r20 = by_rules["1.1"], by_rules["2.0"]
     a11, a20, aspy = r11["after_tax"]["cagr_inr"], r20["after_tax"]["cagr_inr"], spy_after["cagr_inr"]
@@ -950,15 +1158,47 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
         "worst_fall": r21["metrics"]["model"]["max_drawdown"],
         "ew_hold_from_first_review": ew_hold,
     }
+    r22 = by_rules["2.2"]
+    a22, dd21, dd22 = r22["after_tax"]["cagr_inr"], r21["metrics"]["model"]["max_drawdown"], \
+        r22["metrics"]["model"]["max_drawdown"]
+    decision_2_2 = {
+        "rule": "Banks join (rules 2.2) if, with them, the after-tax return is no more than 0.3 points a year "
+                "below 2.1's on the same data and the worst fall no more than 2 points deeper (fixed 29 "
+                "December 2026, before the test).",
+        "after_tax_cagr_inr": {"2.1": a21, "2.2": a22}, "gap_2_2_vs_2_1": a22 - a21,
+        "worst_fall": {"2.1": dd21, "2.2": dd22}, "worst_fall_gap": dd22 - dd21,
+        "passes": bool(a22 >= a21 - 0.003 and dd22 >= dd21 - 0.02),
+        "bank_holdings": r22["trades"].get("bank_holdings", []),
+        "banks_scored_avg": r22["coverage"]["banks_scored_avg"],
+    }
+    known = [f for f in filings_1_03 if f["expected"] is not None]
+    daily_check = {
+        "rule": "Pass mark (fixed 29 December 2026, before the test): the text check gets the sale decision "
+                "right for all 15 item 1.03 filings read by hand (own petitions and PG&E's notice sell; the "
+                "other 10 are flagged), and the two-week live dry run makes no false sale. The replayed "
+                "returns below are reported but do not decide.",
+        "filings_1_03": filings_1_03, "known": len(known),
+        "decisions_right": sum(bool(f["decision_right"]) for f in known),
+        "kinds_right": sum(bool(f["kind_right"]) for f in known),
+        "text_check_passes": bool(len(known) == len(EXPECTED_1_03) and all(f["decision_right"] for f in known)),
+        "effect": {name: {"daily": {"after_tax_cagr_inr": by_rules[name]["after_tax"]["cagr_inr"],
+                                    "cagr": by_rules[name]["metrics"]["model"].get("cagr"),
+                                    "worst_fall": by_rules[name]["metrics"]["model"].get("max_drawdown"),
+                                    "sales": by_rules[name]["trades"]["event_sales"]},
+                          "weekly": {"after_tax_cagr_inr": by_weekly[name]["after_tax"]["cagr_inr"],
+                                     "cagr": by_weekly[name]["metrics"]["model"].get("cagr"),
+                                     "worst_fall": by_weekly[name]["metrics"]["model"].get("max_drawdown"),
+                                     "sales": by_weekly[name]["trades"]["event_sales"]}}
+                   for name in by_weekly},
+    }
     merged = []
-    c20 = {p["date"]: p for p in results["2.0"]["curve"]}
-    c21 = {p["date"]: p for p in results["2.1"]["curve"]}
+    curves = {name: {p["date"]: p for p in res["curve"]} for name, res in results.items()}
     for p in results["1.1"]["curve"]:
-        q, q21 = c20.get(p["date"], {}), c21.get(p["date"], {})
-        merged.append({"date": p["date"], "r11": p["model"], "r11_after_tax": p["after_tax"],
-                       "r20": q.get("model"), "r20_after_tax": q.get("after_tax"),
-                       "r21": q21.get("model"), "r21_after_tax": q21.get("after_tax"),
-                       "EW": p["EW"], "SPY": p.get("SPY"), "SPY_after_tax": p.get("SPY_after_tax")})
+        row = {"date": p["date"], "EW": p["EW"], "SPY": p.get("SPY"), "SPY_after_tax": p.get("SPY_after_tax")}
+        for name, key in (("1.1", "r11"), ("2.0", "r20"), ("2.1", "r21"), ("2.2", "r22")):
+            q = curves[name].get(p["date"], {})
+            row[key], row[key + "_after_tax"] = q.get("model"), q.get("after_tax")
+        merged.append(row)
     compare = dict(meta, **{
         "fx": FX_TICKER if fx_ok else "unavailable (tax worked out in dollars)",
         "tax_assumptions": {"short_term": ST_RATE, "long_term": LT_RATE, "dividends": DIV_RATE,
@@ -967,6 +1207,8 @@ def evaluate(data: Dict[str, Any], today: dt.date) -> Dict[str, Any]:
                                      "dividends taxed as received and reinvested; surcharge, trading "
                                      "costs and new money not modelled."},
         "spy_after_tax": spy_after, "rules": by_rules, "decision": decision, "decision_2_1": decision_2_1,
+        "decision_2_2": decision_2_2, "daily_check": daily_check,
+        "weekly_check": {name: {k: v for k, v in r.items() if k != "reviews"} for name, r in by_weekly.items()},
         "curve": merged,
     })
     active = by_rules[rules_mod.active().name]
@@ -997,6 +1239,10 @@ def main(argv: List[str]) -> int:
                     json.dumps(r["after_tax"]), json.dumps(r["trades"]))
     logger.info("SPY after tax %s", json.dumps(compare["spy_after_tax"]))
     logger.info("Decision %s", json.dumps(compare["decision"]))
+    logger.info("Banks (2.2) %s", json.dumps({k: v for k, v in compare["decision_2_2"].items()
+                                              if k != "bank_holdings"}))
+    logger.info("Daily check: %d of %d item 1.03 decisions right", compare["daily_check"]["decisions_right"],
+                compare["daily_check"]["known"])
     return 0
 
 

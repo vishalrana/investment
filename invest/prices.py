@@ -20,6 +20,7 @@ class Prices:
     adj: pd.DataFrame            # split- and dividend-adjusted closes, for total-return tracking
     missing: List[str] = field(default_factory=list)
     splits: pd.DataFrame = field(default_factory=pd.DataFrame)   # split ratios on their dates (actions=True)
+    dividends: pd.DataFrame = field(default_factory=pd.DataFrame)  # cash per share on ex-dates (actions=True)
 
     def last_date(self, ticker: str) -> Optional[dt.date]:
         s = self.adj.get(ticker)
@@ -68,10 +69,10 @@ def _field(data: pd.DataFrame, name: str, tickers: List[str]) -> pd.DataFrame:
     return out.astype(float)
 
 
-def _splits(data: pd.DataFrame, tickers: List[str]) -> pd.DataFrame:
+def _splits(data: pd.DataFrame, tickers: List[str], name: str = "Stock Splits") -> pd.DataFrame:
     try:
-        return _field(data, "Stock Splits", tickers).reindex(columns=tickers)
-    except KeyError:   # no split column came back: no splits in the window
+        return _field(data, name, tickers).reindex(columns=tickers)
+    except KeyError:   # no split (or dividend) column came back: none in the window
         return pd.DataFrame(columns=tickers, dtype=float)
 
 
@@ -92,7 +93,8 @@ def _join(frames: List[pd.DataFrame], tickers: List[str]) -> pd.DataFrame:
 
 def fetch(tickers: Iterable[str], start: dt.date, downloader=None, actions: bool = False) -> Prices:
     """Closes from `start` to the latest session, in batches; one retry per ticker that came back empty.
-    With actions=True the split ratios come too (rules 2.0 compares share counts across splits)."""
+    With actions=True the split ratios come too (rules 2.0 compares share counts across splits), and the
+    dividends (the daily check flags a dividend stopped or cut)."""
     tickers = sorted({t for t in tickers if t})
     if not tickers:
         return Prices(pd.DataFrame(), pd.DataFrame(), [])
@@ -101,7 +103,7 @@ def fetch(tickers: Iterable[str], start: dt.date, downloader=None, actions: bool
     def get(batch: List[str]) -> pd.DataFrame:
         return dl(batch, start, actions=True) if actions else dl(batch, start)
 
-    closes, adjs, splits = [], [], []
+    closes, adjs, splits, divs = [], [], [], []
     for i in range(0, len(tickers), BATCH):
         batch = tickers[i:i + BATCH]
         data = get(batch)
@@ -109,18 +111,21 @@ def fetch(tickers: Iterable[str], start: dt.date, downloader=None, actions: bool
         adjs.append(_field(data, "Adj Close", batch).reindex(columns=batch))
         if actions:
             splits.append(_splits(data, batch))
+            divs.append(_splits(data, batch, "Dividends"))
     close, adj = _join(closes, tickers), _join(adjs, tickers)
     split = _join(splits, tickers) if actions else pd.DataFrame()
+    div = _join(divs, tickers) if actions else pd.DataFrame()
     missing = [t for t in tickers if close[t].dropna().empty or adj[t].dropna().empty]
     if len(missing) > 50:   # the source is down or blocking; retrying one by one would only take hours
         logger.warning("Prices missing for %d tickers; skipping retries", len(missing))
-        return Prices(close, adj, missing, split)
+        return Prices(close, adj, missing, split, div)
     for t in list(missing):
         try:
             one = get([t])
             c1 = _field(one, "Close", [t])
             a1 = _field(one, "Adj Close", [t])
             s1 = _splits(one, [t]) if actions else None
+            d1 = _splits(one, [t], "Dividends") if actions else None
         except Exception as e:  # noqa: BLE001 - keep going, the ticker stays missing
             logger.warning("Price retry failed for %s: %r", t, e)
             continue
@@ -129,8 +134,11 @@ def fetch(tickers: Iterable[str], start: dt.date, downloader=None, actions: bool
             adj = adj.drop(columns=[t]).join(a1[[t]], how="outer").reindex(columns=tickers)
             if s1 is not None and t in s1:
                 split = split.drop(columns=[t]).join(s1[[t]], how="outer").reindex(columns=tickers)
+            if d1 is not None and t in d1:
+                div = div.drop(columns=[t]).join(d1[[t]], how="outer").reindex(columns=tickers)
             missing.remove(t)
-    return Prices(close.sort_index(), adj.sort_index(), missing, split.sort_index() if actions else split)
+    return Prices(close.sort_index(), adj.sort_index(), missing, split.sort_index() if actions else split,
+                  div.sort_index() if actions else div)
 
 
 # ----------------------------------------------------------------------------

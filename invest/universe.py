@@ -69,3 +69,11 @@ def load_sp500(session: Optional[requests.Session] = None) -> pd.DataFrame:
         logger.info("S&P 500 from %s: %d tickers, %d companies", df["source"].iat[0], len(df), len(companies))
         return companies
     raise RuntimeError("Could not load the S&P 500 list: " + "; ".join(errors))
+
+
+def with_bank_group(uni: pd.DataFrame) -> pd.DataFrame:
+    """Rules 2.2: banks (GICS Diversified Banks and Regional Banks) become their own group."""
+    out = uni.copy()
+    if "sub_industry" in out:
+        out.loc[out["sub_industry"].isin(config.BANK_SUB_INDUSTRIES), "sector"] = config.BANK_GROUP
+    return out

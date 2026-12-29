@@ -14,7 +14,9 @@ TODAY = dt.date(2026, 12, 13)
 
 def test_rule_sets():
     assert R.active().name == config.ACTIVE_RULES == "2.1"
-    assert list(R.ALL) == ["1.1", "2.0", "2.1"]
+    assert list(R.ALL) == ["1.1", "2.0", "2.1", "2.2"]
+    assert R.V2_2.banks and R.V2_2.bank_capital_sell and R.V2_2.continues == "2.1" and R.V2_2.sell_only_forced
+    assert R.by_version("2.1 (2026-12-15)") is R.V2_1 and R.by_version("9.9") is None
     assert R.V2_1.sell_only_forced and R.V2_1.trim_above is None and not R.V2_0.sell_only_forced
     assert (R.V2_1.buy_pct, R.V2_1.profit_buy_top, R.V2_1.momentum_bottom, R.V2_1.issuance_top) == \
         (R.V2_0.buy_pct, R.V2_0.profit_buy_top, R.V2_0.momentum_bottom, R.V2_0.issuance_top)   # same buying

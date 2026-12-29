@@ -66,7 +66,7 @@ def _log(state: Dict[str, Any], day: dt.date, action: str, p: Dict[str, Any], re
     state["actions"].append(entry)
 
 
-def sell(state: Dict[str, Any], p: Dict[str, Any], day: dt.date, reason: str) -> None:
+def sell(state: Dict[str, Any], p: Dict[str, Any], day: dt.date, reason: str, **extra) -> None:
     state["cash"] = float(state["cash"]) + float(p["value"])
     state["positions"].remove(p)
     bought = _date(p["bought_on"])
@@ -77,7 +77,7 @@ def sell(state: Dict[str, Any], p: Dict[str, Any], day: dt.date, reason: str) ->
               "long_term": day >= lt, "reason": reason}
     state["closed"].append(record)
     _log(state, day, "SELL", p, reason, ret=record["return"], long_term=record["long_term"],
-         held_days=record["held_days"])
+         held_days=record["held_days"], **extra)
 
 
 def buy(state: Dict[str, Any], row: Any, amount: float, day: dt.date, price_date: dt.date, tier: str,
@@ -275,6 +275,11 @@ def review_v2(state: Dict[str, Any], table: pd.DataFrame, price_date: dt.date, t
             if bool(row.scored):
                 p["composite_pct"], p["passes"] = _r(row.composite_pct), bool(row.keepable)
             p["strikes"], p["gate_strikes"], p["status"], p["sell_after"], p["note"] = 0, 0, "hold", None, None
+            weak = getattr(row, "gate_capital", None)
+            if (rules.bank_capital_sell and row.sector == config.BANK_GROUP and bool(row.scored)
+                    and weak is not None and not pd.isna(weak) and not bool(weak)):
+                sell(state, p, today, "marked capital in the weakest 20% of banks at the review "
+                                      f"({_r(100 * float(row.capital), 2)}% of tangible assets)")
             continue
         if bool(row.excluded):
             sell(state, p, today, f"now classed as {row.sector}, which the rules exclude")
@@ -445,9 +450,156 @@ def scheduled_sells(state: Dict[str, Any], today: dt.date) -> None:
             sell(state, p, today, "24-month mark passed; it was outside the keep zone at the last review")
 
 
+# ----------------------------------------------------------------------------
+# Daily check (rules 2.1 and later; weekly before 29 December 2026)
+# ----------------------------------------------------------------------------
+def nt_deadline(notice: dt.date) -> dt.date:
+    """End of the 15-day grace period a late annual report gets (SEC rule 12b-25), counted from the notice
+    and moved off a weekend. The check waits one more trading day, for holidays."""
+    d = notice + dt.timedelta(days=config.NT_10K_GRACE_DAYS)
+    while d.weekday() >= 5:
+        d += dt.timedelta(days=1)
+    return d
+
+
+def mark_sale(state: Dict[str, Any], p: Dict[str, Any], day: dt.date, reason: str, rule: str,
+              fallback: str = "last") -> bool:
+    """Decide a sale, to be booked at the next close (book_pending). `day` is the last close known when it
+    was decided. fallback: what a holding with no later close is booked at after PENDING_MAX_RUNS trading
+    days: its last close ("last") or nothing ("zero", for a failed bank)."""
+    if p.get("pending_sale"):
+        return False
+    p["pending_sale"] = {"decided": day.isoformat(), "reason": reason, "rule": rule, "fallback": fallback, "runs": 0}
+    _log(state, day, "SELLING", p, f"{reason}; sold at the next close")
+    return True
+
+
+def would_sell(state: Dict[str, Any], p: Dict[str, Any], day: dt.date, reason: str, rule: str) -> bool:
+    """Dry run of a new sale rule (before config.DAILY_SELL_FROM): recorded once, nothing sold."""
+    key = f"{p['cik']}|{rule}"
+    if any(w.get("key") == key for w in state.setdefault("would_sell", [])):
+        return False
+    state["would_sell"].append({"key": key, "date": day.isoformat(), "ticker": p["ticker"], "name": p.get("name"),
+                                "rule": rule, "reason": reason})
+    state["would_sell"] = state["would_sell"][-100:]
+    return True
+
+
+def book_pending(state: Dict[str, Any], market_day: dt.date) -> List[Dict[str, Any]]:
+    """Book the sales decided by an earlier check at the first close after the decision (each holding is
+    rolled to its latest close first). A holding with no newer close while the market has one waits; after
+    PENDING_MAX_RUNS such trading days it is booked at its last close, or at zero for a failed bank."""
+    booked = []
+    for p in list(state["positions"]):
+        ps = p.get("pending_sale")
+        if not ps:
+            continue
+        decided = _date(ps["decided"])
+        if _date(p["price_date"]) > decided:
+            sell(state, p, _date(p["price_date"]), ps["reason"], rule=ps.get("rule"))
+            booked.append(p)
+            continue
+        if market_day <= decided or market_day.isoformat() in ps.setdefault("waited", []):
+            continue
+        ps["waited"].append(market_day.isoformat())
+        ps["runs"] = len(ps["waited"])
+        if ps["runs"] >= config.PENDING_MAX_RUNS:
+            if ps.get("fallback") == "zero":
+                p["value"], p["growth"] = 0.0, 0.0
+                sell(state, p, market_day, f"{ps['reason']}; no price for {ps['runs']} trading days, booked at zero",
+                     rule=ps.get("rule"), zero=True)
+            else:
+                sell(state, p, market_day, f"{ps['reason']}; no price for {ps['runs']} trading days, booked at its "
+                                           f"last close ({p['price_date']})", rule=ps.get("rule"))
+            booked.append(p)
+    return booked
+
+
+SALE_ITEMS_FIRST = ("1.03", "4.02")
+
+
+def daily_check(state: Dict[str, Any], day: dt.date, events: Dict[str, List[Dict[str, Any]]],
+                present: Optional[Any] = None, failed_banks: Optional[Dict[int, Dict[str, Any]]] = None,
+                sell_new: bool = True) -> Dict[str, List[Dict[str, Any]]]:
+    """One daily check of every holding, after the US close of `day`.
+
+    events: ticker -> SEC filings since purchase (sec.recent_8k_items rows; an item 1.03 row carries the
+    "kind" read from its text). Sells (booked at the next close): item 4.02; item 1.03 when the company itself
+    filed for bankruptcy, said it will, or its bank was put into receivership (config.BANKRUPTCY_SELL_KINDS).
+    Alerts for every other listed item. New sale rules, only reported while sell_new is False (dry run):
+    an annual report still missing when its grace period ends (form NT 10-K, then no 10-K); leaving the
+    S&P 500 (present(p) False on REMOVAL_CONFIRM_RUNS trading days in a row; None means the list could not
+    be read); the company's bank closed by regulators (failed_banks: CIK -> {date, name})."""
+    out: Dict[str, List[Dict[str, Any]]] = {"selling": [], "would_sell": [], "flags": []}
+    seen = {a.get("accn") for a in state["alerts"] if a.get("accn")}
+
+    def new_rule(p: Dict[str, Any], reason: str, rule: str, fallback: str = "last") -> None:
+        if sell_new:
+            if mark_sale(state, p, day, reason, rule, fallback):
+                out["selling"].append({"ticker": p["ticker"], "name": p.get("name"), "reason": reason})
+        elif would_sell(state, p, day, reason, rule):
+            out["would_sell"].append({"ticker": p["ticker"], "name": p.get("name"), "reason": reason})
+
+    for p in list(state["positions"]):
+        rows = events.get(p["ticker"], [])
+        for f in rows:
+            if f.get("accn") in seen:
+                continue
+            items = sorted(f["items"], key=lambda i: (i not in SALE_ITEMS_FIRST, f["items"].index(i)))
+            for item in items:
+                label = config.SELL_EVENT_ITEMS.get(item) or config.ALERT_EVENT_ITEMS.get(item)
+                if not label:
+                    continue
+                alert = {"date": f["date"], "ticker": p["ticker"], "item": item, "what": label,
+                         "accn": f.get("accn"), "url": f.get("url")}
+                sale = item == "4.02"
+                if item == "1.03":
+                    kind = f.get("kind") or "unread"
+                    alert["kind"], alert["kind_text"] = kind, config.BANKRUPTCY_KINDS.get(kind, kind)
+                    sale = kind in config.BANKRUPTCY_SELL_KINDS
+                if f.get("note"):
+                    alert["note"] = f["note"]
+                alert["action"] = "selling" if sale else "check"
+                state["alerts"].append(alert)
+                seen.add(f.get("accn"))
+                if sale:
+                    extra = f" ({alert['kind_text']})" if item == "1.03" else ""
+                    reason = f"8-K item {item}: {label}{extra} (filed {f['date']})"
+                    if mark_sale(state, p, day, reason, f"8-K {item}"):
+                        out["selling"].append({"ticker": p["ticker"], "name": p.get("name"), "reason": reason})
+                else:
+                    out["flags"].append(alert)
+        for f in rows:
+            if "NT 10-K" not in f["items"]:
+                continue
+            notice = _date(f["date"])
+            deadline = nt_deadline(notice)
+            if day <= deadline:
+                continue
+            if any("10-K" in g["items"] and notice <= _date(g["date"]) <= day for g in rows):
+                continue
+            new_rule(p, f"annual report still not filed after its grace period ended on {deadline.isoformat()} "
+                        f"(late-filing notice of {notice.isoformat()})", f"NT 10-K {f.get('accn')}")
+        if present is not None:
+            here = present(p)
+            if here is False:
+                days = p.setdefault("absent_days", [])
+                if day.isoformat() not in days:
+                    days.append(day.isoformat())
+                if len(days) >= config.REMOVAL_CONFIRM_RUNS:
+                    new_rule(p, f"left the S&P 500 (not in the list from {days[0]})", "left the S&P 500")
+            elif here is True:
+                p.pop("absent_days", None)
+        fb = (failed_banks or {}).get(int(p["cik"]))
+        if fb and fb["date"] >= p["bought_on"]:
+            new_rule(p, f"its bank, {fb['name']}, was closed by regulators on {fb['date']} (FDIC)", "bank failed",
+                     fallback="zero")
+    return out
+
+
 def apply_events(state: Dict[str, Any], events: Dict[str, List[Dict[str, Any]]], today: dt.date) -> None:
-    """events: ticker -> 8-K filings and late-filing notices since purchase. A very bad event
-    (config.SELL_EVENT_ITEMS: bankruptcy, restatement) sells at once; config.ALERT_EVENT_ITEMS alert."""
+    """Filings only, as the weekly check of rules 2.1 before 29 December 2026 did: a sale item sells at once
+    at the latest value (item 1.03 whatever the filing says). Kept for the historical test's comparison."""
     seen = {a.get("accn") for a in state["alerts"]}
     for p in list(state["positions"]):
         for f in events.get(p["ticker"], []):

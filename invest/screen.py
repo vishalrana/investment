@@ -30,6 +30,20 @@ KEEP_LABELS_2 = {
     "gate_debt": GATE_LABELS["gate_debt"],
 }
 
+# Rules 2.2: the bank group's own checks, all against the other banks.
+BANK_BUY_LABELS = {
+    "gate_profit": "net income to common shareholders over the last 12 months is positive",
+    "gate_capital": "marked capital not in the weakest 20% of banks",
+    "gate_growth": "loan growth over 3 years not in the fastest 20% of banks",
+    "gate_mom": "12-month price return (skipping the latest month) not in the bottom 30% of banks",
+    "gate_iss": "share-count growth over 12 months not in the top 20% of banks",
+}
+BANK_KEEP_LABELS = {
+    "gate_profit": BANK_BUY_LABELS["gate_profit"],
+    "gate_capital": BANK_BUY_LABELS["gate_capital"],
+}
+BANK_COLUMNS = ("capital", "loan_growth", "capital_pct", "growth_pct", "gate_capital", "gate_growth")
+
 
 def _per_ev(x: Optional[float], ev: Optional[float]) -> Optional[float]:
     if x is None or ev is None:
@@ -99,6 +113,7 @@ def build_table(universe: pd.DataFrame, metrics: Mapping[int, Dict[str, Any]],
                 growth = m["shares_now"] / (m["shares_then"] * factor) - 1
         rows.append({
             "ticker": u.ticker, "name": u.name, "sector": u.sector, "cik": int(u.cik),
+            "capital": m.get("capital"), "loan_growth": m.get("loan_growth"),
             "price": price, "ni_ttm": m.get("ni_ttm"), "ocf_ttm": ocf,
             "assets": assets, "debt": debt, "equity": equity, "shares": shares, "market_cap": mcap,
             "period_end": m.get("period_end"), "balance_date": m.get("balance_date"),
@@ -120,7 +135,7 @@ def score(table: pd.DataFrame, rules: Optional[rules_mod.Rules] = None) -> pd.Da
     if rules.value_measure == "ev":
         return _score_ev(table, rules)
     df = table.copy()
-    df["excluded"] = df["sector"].isin(config.EXCLUDED_SECTORS)
+    df["excluded"] = df["sector"].isin(config.EXCLUDED_SECTORS) | (df["sector"] == config.BANK_GROUP)
     needed = ["ni_ttm", "ocf_ttm", "cfa", "da", "bm"]
     df["scored"] = ~df["excluded"] & df[needed].notna().all(axis=1)
     s = df[df["scored"]].copy()
@@ -148,15 +163,21 @@ def score(table: pd.DataFrame, rules: Optional[rules_mod.Rules] = None) -> pd.Da
 
 
 def _score_ev(table: pd.DataFrame, rules: rules_mod.Rules) -> pd.DataFrame:
-    """Rules 2.0: value from EBIT / EV and operating cash flow / EV; ranks and zones within each sector."""
+    """Rules 2.0: value from EBIT / EV and operating cash flow / EV; ranks and zones within each sector.
+    Rules 2.2 adds the bank group (config.BANK_GROUP), ranked on its own measures (_score_banks); earlier
+    rule sets leave it out like the rest of Financials."""
     df = table.copy()
-    for col in ("ebit_ev", "ocf_ev", "mom", "share_growth"):
+    for col in ("ebit_ev", "ocf_ev", "mom", "share_growth", "capital", "loan_growth"):
         if col not in df:
             df[col] = None
-    df["excluded"] = df["sector"].isin(config.EXCLUDED_SECTORS)
+    is_bank = df["sector"] == config.BANK_GROUP
+    df["excluded"] = df["sector"].isin(config.EXCLUDED_SECTORS) | (is_bank & (not rules.banks))
     needed = ["ni_ttm", "ocf_ttm", "cfa", "da", "ocf_ev"]
-    df["scored"] = ~df["excluded"] & df[needed].notna().all(axis=1)
-    s = df[df["scored"]].copy()
+    df["scored"] = ~df["excluded"] & ~is_bank & df[needed].notna().all(axis=1)
+    if rules.banks:
+        df.loc[is_bank, "scored"] = (~df["excluded"] & is_bank
+                                     & df[["ni_ttm", "capital", "loan_growth"]].notna().all(axis=1))[is_bank]
+    s = df[df["scored"] & ~is_bank].copy()
     for col in ("ni_ttm", "ocf_ttm", "cfa", "da", "ocf_ev", "ebit_ev", "mom", "share_growth"):
         s[col] = pd.to_numeric(s[col], errors="coerce").astype(float)
     g = s.groupby("sector")
@@ -183,7 +204,11 @@ def _score_ev(table: pd.DataFrame, rules: rules_mod.Rules) -> pd.DataFrame:
     s["passes"] = s["buyable"]
     cols = ["cfa_pct", "debt_pct", "ocf_ev_pct", "ebit_ev_pct", "value_pct", "composite", "composite_pct",
             "mom_pct", "iss_pct", "passes", "buyable", "keepable", "keep_cfa"] + list(BUY_LABELS_2)
-    df = df.join(s[cols])
+    if rules.banks:
+        b = _score_banks(df[df["scored"] & is_bank], rules)
+        s = pd.concat([s, b]) if len(b) else s
+        cols += [c for c in ("capital_pct", "growth_pct", "gate_capital", "gate_growth") if c not in cols]
+    df = df.join(s.reindex(columns=cols))
     for col in ("passes", "buyable", "keepable"):
         df[col] = df[col].fillna(False).astype(bool)
     df = df.sort_values(["scored", "composite_pct", "composite", "cfa_pct", "ticker"],
@@ -191,7 +216,40 @@ def _score_ev(table: pd.DataFrame, rules: rules_mod.Rules) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+def _score_banks(b: pd.DataFrame, rules: rules_mod.Rules) -> pd.DataFrame:
+    """Rules 2.2: banks against banks. Rank = average of the percentile on marked capital (more is better) and
+    on slow loan growth; checks: profit to common shareholders, capital not in the weakest 20%, loan growth
+    not in the fastest 20%, and the usual price-trend and share-issuance checks within the group."""
+    b = b.copy()
+    for col in ("ni_ttm", "capital", "loan_growth", "mom", "share_growth"):
+        b[col] = pd.to_numeric(b[col], errors="coerce").astype(float)
+    if b.empty:
+        return b
+    b["capital_pct"] = b["capital"].rank(pct=True, method="average") * 100      # higher = more capital
+    b["growth_pct"] = b["loan_growth"].rank(pct=True, method="average") * 100   # higher = faster growth
+    slow_pct = (-b["loan_growth"]).rank(pct=True, method="average") * 100
+    b["composite"] = (b["capital_pct"] + slow_pct) / 2
+    b["composite_pct"] = b["composite"].rank(pct=True, method="average") * 100
+    b["mom_pct"] = b["mom"].rank(pct=True, method="average") * 100
+    b["iss_pct"] = b["share_growth"].rank(pct=True, method="average") * 100
+    b["gate_profit"] = b["ni_ttm"] > 0
+    b["gate_capital"] = b["capital_pct"] > 100 * config.BANK_CAPITAL_WORST
+    b["gate_growth"] = b["growth_pct"] <= 100 * (1 - config.BANK_GROWTH_TOP)
+    b["gate_mom"] = b["mom_pct"].notna() & (b["mom_pct"] > 100 * (rules.momentum_bottom or 0.0))
+    b["gate_iss"] = b["iss_pct"].isna() | (b["iss_pct"] <= 100 * (1 - (rules.issuance_top or 0.0)))
+    b["buyable"] = b[list(BANK_BUY_LABELS)].all(axis=1)
+    b["keepable"] = b[list(BANK_KEEP_LABELS)].all(axis=1)
+    b["passes"] = b["buyable"]
+    for col in ("cfa_pct", "debt_pct", "ocf_ev_pct", "ebit_ev_pct", "value_pct", "keep_cfa", "gate_cash",
+                "gate_cfa", "gate_debt"):
+        b[col] = np.nan if col.endswith("pct") else None
+    return b
+
+
 def failed_checks(row: Mapping[str, Any], rules: Optional[rules_mod.Rules] = None, keep: bool = False) -> list:
     rules = rules or rules_mod.active()
-    labels = GATE_LABELS if rules.value_measure == "bm" else (KEEP_LABELS_2 if keep else BUY_LABELS_2)
+    if row.get("sector") == config.BANK_GROUP:
+        labels = BANK_KEEP_LABELS if keep else BANK_BUY_LABELS
+    else:
+        labels = GATE_LABELS if rules.value_measure == "bm" else (KEEP_LABELS_2 if keep else BUY_LABELS_2)
     return [labels[k] for k in labels if row.get(k) is False or row.get(k) == 0]
