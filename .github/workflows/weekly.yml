@@ -1,13 +1,16 @@
-name: Weekly update
+name: Daily update
 
-# Every Saturday: roll prices forward, act on tax-hold dates and 8-K events, and run the
-# twice-yearly review when it is due (15 March / 15 September). A missed or failed review is
-# retried the next Saturday. "Run workflow" with force_review = true runs a review now.
-# When something needs the owner's attention (an 8-K sale or alert, trades, a ticker change, a holding
-# without a price, a review done or not applied), the run opens a GitHub issue, which GitHub emails.
+# Every day at 03:35 UTC (about 09:05 India time), after EDGAR has stopped taking the US day's
+# filings: book any sale decided on an earlier run at the next US close, run the daily check on
+# each holding (8-K items, late annual reports, failed banks, leaving the S&P 500, price and
+# dividend warnings), act on tax-hold dates, and run the twice-yearly review when it is due
+# (15 March / 15 September; a missed or failed review is retried the next day). "Run workflow"
+# with force_review = true runs a review now. When something needs the owner's attention the run
+# opens at most one GitHub issue a day, which GitHub emails. The daily data commits also keep
+# GitHub from pausing this schedule for inactivity.
 on:
   schedule:
-    - cron: "17 14 * * 6"
+    - cron: "35 3 * * *"
   workflow_dispatch:
     inputs:
       force_review:
