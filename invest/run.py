@@ -29,7 +29,7 @@ import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -43,6 +43,7 @@ STATE_PATH = DATA / "state.json"
 REVIEW_PATH = DATA / "review-latest.json"
 ARCHIVE_DIR = DATA / "reviews"
 STATE_ARCHIVE_DIR = DATA / "archive"
+EXCHANGES_PATH = DATA / "exchanges.json"       # listing exchanges, for the site's TradingView links
 
 # Columns of the published ranking, by the rules' value measure (1.1: book-to-market; 2.0: EV-based).
 KEEP_COLS = {
@@ -464,6 +465,41 @@ def price_flags(state: Dict[str, Any], px, day: dt.date) -> List[Dict[str, Any]]
     return flags
 
 
+def write_exchanges(client: sec.SecClient, tickers: Iterable[str], today: dt.date) -> bool:
+    """site/data/exchanges.json: the listing exchange (NYSE or NASDAQ) of each company the site can show, so its
+    TradingView links open the right chart. Rewritten only when the list changes; if SEC's list cannot be read
+    the file stays as it was (only the links depend on it). True when the file was written."""
+    try:
+        found = sec.exchange_map(client.get_json(sec.EXCHANGES_URL))
+    except Exception as e:  # noqa: BLE001 - only the chart links depend on it
+        logger.warning("Exchange list not read; the chart links keep the last one: %r", e)
+        return False
+    if not found:
+        logger.warning("Exchange list empty or unreadable; the chart links keep the last one.")
+        return False
+    new = {t: found[t] for t in sorted({str(t) for t in tickers if t}) if t in found}
+    old: Dict[str, str] = {}
+    if EXCHANGES_PATH.exists():
+        try:
+            old = json.loads(EXCHANGES_PATH.read_text(encoding="utf-8")).get("exchanges") or {}
+        except (OSError, ValueError, AttributeError):
+            old = {}
+    if not new or new == old:
+        return False
+    write_json(EXCHANGES_PATH, {"updated": today.isoformat(), "source": sec.EXCHANGES_URL, "exchanges": new})
+    return True
+
+
+def shown_tickers(state: Dict[str, Any], uni: Optional[pd.DataFrame]) -> List[str]:
+    """Every ticker the site can show: the S&P 500 list, holdings, closed positions and actions."""
+    out = {p.get("ticker") for p in state.get("positions") or []}
+    out |= {c.get("ticker") for c in state.get("closed") or []}
+    out |= {a.get("ticker") for a in state.get("actions") or []}
+    if uni is not None and "ticker" in uni:
+        out |= set(uni["ticker"].astype(str))
+    return sorted(t for t in out if t)
+
+
 def daily(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Tuple[List[str], Dict[str, Any]]:
     """The run between reviews: prices, sales booked at the close since the last run, and the daily check.
     New sale rules only report what they would sell before config.DAILY_SELL_FROM."""
@@ -494,6 +530,7 @@ def daily(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Tuple
     events, names, more = holding_filings(state, client)
     warnings += more
     present = None
+    uni = None
     try:
         uni = universe.load_sp500()
         if str(uni["source"].iat[0]) == "wikipedia":
@@ -504,6 +541,7 @@ def daily(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Tuple
         warnings.append(f"S&P 500 list not read; membership not checked today: {e!r}")
     failed, more = failed_banks(state, names)
     warnings += more
+    write_exchanges(client, shown_tickers(state, uni), today)
     sell_new = today.isoformat() >= config.DAILY_SELL_FROM
     out = portfolio.daily_check(state, market_day, events, present, failed, sell_new)
     report.update(out)

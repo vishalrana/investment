@@ -76,6 +76,7 @@ def use_tmp(tmp_path, monkeypatch, universe_fn=None):
     monkeypatch.setattr(run, "REVIEW_PATH", tmp_path / "review-latest.json")
     monkeypatch.setattr(run, "ARCHIVE_DIR", tmp_path / "reviews")
     monkeypatch.setattr(run, "STATE_ARCHIVE_DIR", tmp_path / "archive")
+    monkeypatch.setattr(run, "EXCHANGES_PATH", tmp_path / "exchanges.json")
     monkeypatch.setattr(universe, "load_sp500", universe_fn or fake_universe)
     monkeypatch.setattr(price_mod, "fetch", fake_fetch)
     monkeypatch.setattr(run.sec, "SecClient", FakeSec)

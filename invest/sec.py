@@ -599,6 +599,30 @@ def event_history(client: "SecClient", cik: int, since: dt.date, keep: Optional[
     return out
 
 
+EXCHANGES_URL = "https://www.sec.gov/files/company_tickers_exchange.json"   # ticker and listing exchange
+TV_EXCHANGES = {"NYSE": "NYSE", "NASDAQ": "NASDAQ"}        # SEC's exchange name -> TradingView's prefix
+
+
+def exchange_map(listing: Optional[Dict[str, Any]]) -> Dict[str, str]:
+    """Ticker, as Yahoo spells it (BF.B -> BF-B), -> its listing exchange as TradingView writes it (NYSE or
+    NASDAQ), from SEC's company_tickers_exchange.json. Other venues (Cboe, OTC, none) are left out, so the
+    site links the bare ticker for them."""
+    out: Dict[str, str] = {}
+    fields = list((listing or {}).get("fields") or [])
+    try:
+        ti, ei = fields.index("ticker"), fields.index("exchange")
+    except ValueError:
+        return out
+    for row in (listing or {}).get("data") or []:
+        try:
+            t, e = str(row[ti]).strip().upper().replace(".", "-"), str(row[ei] or "").strip().upper()
+        except (IndexError, TypeError):
+            continue
+        if t and e in TV_EXCHANGES and t not in out:
+            out[t] = TV_EXCHANGES[e]
+    return out
+
+
 def ticker_map(listing: Optional[Dict[str, Any]]) -> Dict[int, List[str]]:
     """CIK -> its tickers, as Yahoo spells them (BRK.B -> BRK-B), from SEC's company_tickers.json."""
     out: Dict[int, List[str]] = {}

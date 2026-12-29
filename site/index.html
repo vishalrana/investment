@@ -4,97 +4,130 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Investment · Quality portfolio</title>
+<meta name="color-scheme" content="light dark">
+<title>Quality portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <div class="brand">
-      <span class="label">investment</span>
-      <h1>Quality portfolio</h1>
-      <p class="sub">30 profitable, cash-backed, sensibly priced S&amp;P 500 companies · sector weights follow the market · reviewed every 15 March and 15 September · held for years</p>
-    </div>
-    <p class="disclaimer">Model portfolio for personal research. Not investment advice.</p>
+<a class="skip" href="#main">Skip to the portfolio</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="name" href="#main">Quality portfolio</a>
+    <nav aria-label="Sections">
+      <a href="#todo-h">To do</a>
+      <a href="#holdings-h">Holdings</a>
+      <a href="#review-h">Latest review</a>
+      <a href="#test-h">Historical test</a>
+      <a href="#rules-h">Rules</a>
+    </nav>
   </div>
 </header>
 
-<main class="wrap">
-  <div id="status" class="status" hidden></div>
+<main class="wrap" id="main">
+  <section class="hero" aria-labelledby="verdict">
+    <p class="verdict" id="verdict"><span class="dot" aria-hidden="true"></span><span id="verdict-text">Loading the portfolio…</span></p>
+    <p class="checked" id="checked"></p>
+    <p class="update" id="update" hidden></p>
+    <dl class="figures" id="figures"></dl>
+  </section>
 
-  <section class="cards" id="cards"></section>
-
-  <section>
-    <h2>What to do now</h2>
+  <section aria-labelledby="todo-h">
+    <h2 id="todo-h">To do</h2>
     <div id="todo"></div>
   </section>
 
-  <section>
-    <h2>Holdings</h2>
-    <div class="table-wrap"><table id="holdings"></table></div>
+  <section aria-labelledby="holdings-h">
+    <div class="head"><h2 id="holdings-h">Holdings</h2><p class="count" id="holdings-count"></p></div>
+    <p class="hint">A ticker opens its chart on TradingView; a company name opens its TradingView overview, with the financials.</p>
+    <div class="scroll"><table class="t" id="holdings"></table></div>
     <p class="note" id="holdings-note"></p>
   </section>
 
-  <section>
-    <h2>Performance since start</h2>
-    <div id="chart" class="chart"></div>
-    <p class="note">Total return of the model (equal amounts at each purchase, cash kept between reviews) against SPY (S&amp;P 500) and QUAL (iShares MSCI USA Quality Factor ETF), all with dividends reinvested.</p>
+  <section aria-labelledby="perf-h">
+    <h2 id="perf-h">Performance since the start</h2>
+    <p class="lead-s" id="perf-lead"></p>
+    <figure class="chart" id="chart"></figure>
   </section>
 
-  <section>
-    <h2>Latest review</h2>
+  <section aria-labelledby="review-h">
+    <h2 id="review-h">Latest review</h2>
     <div id="review-summary"></div>
-    <details id="sectors-box" hidden><summary>Sector slots (in proportion to each sector's market value)</summary><div class="table-wrap"><table id="sectors"></table></div></details>
-    <div class="toggle"><label><input type="checkbox" id="show-all"> Show every scored company, not only those that pass</label></div>
-    <div class="table-wrap"><table id="ranking"></table></div>
-    <details id="unscored-box"><summary>Companies that could not be scored</summary><div class="table-wrap"><table id="unscored"></table></div></details>
+    <div id="slots-box" hidden>
+      <h3>The 30 slots, by sector</h3>
+      <p class="note">Each sector gets slots in proportion to its market value. A slot its sector cannot fill goes to the best company elsewhere, or stays in cash.</p>
+      <div id="slots" class="slots"></div>
+      <div id="slots-key"></div>
+    </div>
+    <details id="rank-box" hidden>
+      <summary id="rank-sum">See the ranking</summary>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Companies to list">
+          <button type="button" id="show-pass" aria-pressed="true"></button>
+          <button type="button" id="show-all" aria-pressed="false"></button>
+        </div>
+        <label class="check"><input type="checkbox" id="show-figures"> Show the figures</label>
+      </div>
+      <div class="scroll"><table class="t" id="ranking"></table></div>
+    </details>
+    <details id="unscored-box" hidden><summary>Companies that could not be scored</summary><div class="scroll"><table class="t" id="unscored"></table></div></details>
+    <details id="data-box" hidden><summary>About the data</summary><div id="review-data" class="fine"></div></details>
   </section>
 
-  <section id="bt-section" hidden>
-    <h2>Historical test</h2>
-    <div id="bt-summary"></div>
-    <div id="bt-chart" class="chart"></div>
-    <div class="table-wrap"><table id="bt-metrics"></table></div>
-    <p class="note" id="bt-relative"></p>
-    <details><summary>Year by year</summary><div class="table-wrap"><table id="bt-years"></table></div></details>
-    <p class="note" id="bt-notes"></p>
+  <section id="bt-section" aria-labelledby="test-h" hidden>
+    <h2 id="test-h">Historical test</h2>
+    <p class="lead" id="bt-lead"></p>
+    <p class="sub" id="bt-sub"></p>
+    <figure class="chart" id="bt-chart"></figure>
+    <div class="scroll"><table class="t" id="bt-metrics"></table></div>
+    <ul class="points" id="bt-points"></ul>
+    <details><summary>Pass marks and decisions</summary><ul class="fine" id="bt-decisions"></ul></details>
+    <details><summary>Year by year</summary><div class="scroll"><table class="t" id="bt-years"></table></div></details>
+    <details><summary>How the test works, and what it leaves out</summary><div class="fine" id="bt-notes"></div></details>
   </section>
 
-  <section>
-    <h2>Closed positions</h2>
-    <div class="table-wrap"><table id="closed"></table></div>
+  <section aria-labelledby="closed-h">
+    <h2 id="closed-h">Closed positions</h2>
+    <div id="closed"></div>
   </section>
 
-  <section>
-    <h2>The rules (version 2.2, fixed)</h2>
-    <ol class="rules">
-      <li><b>Universe:</b> current S&amp;P 500 members, excluding Real Estate and every Financials company except banks (their cash-flow and debt figures are not comparable with other companies').</li>
-      <li><b>Buy checks</b> from the latest SEC filings and prices. A company must pass all six:
-        <ul>
-          <li>net income over the last 12 months is positive;</li>
-          <li>operating cash flow is at least as large as net income;</li>
-          <li>operating cash flow ÷ total assets is in the top 40% of its sector;</li>
-          <li>debt ÷ total assets is not in the worst 20% of its sector;</li>
-          <li>its price return over 12 months, skipping the latest month, is not in the bottom 30% of its sector;</li>
-          <li>its share count did not grow faster than the top 20% of its sector over 12 months (adjusted for splits; unknown counts pass).</li>
-        </ul></li>
-      <li><b>Banks</b> (Diversified and Regional Banks, from 29 December 2026) are a group of their own with their own checks: a profit for common shareholders over 12 months; marked capital (equity after goodwill, other intangibles and losses on bonds held to maturity, as a share of tangible assets) not in the weakest 20% of banks; loan growth over 3 years not in the fastest 20%; and the trend and new-share checks below, all against other banks. They are ranked half on marked capital, half on slow loan growth, and a bank whose capital falls into the weakest 20% at a review is sold.</li>
-      <li><b>Ranking, within each sector:</b> half cash profitability (operating cash flow ÷ assets), half value: the average of EBIT ÷ enterprise value and operating cash flow ÷ enterprise value. Enterprise value = market value + debt − cash and short-term investments.</li>
-      <li><b>Portfolio:</b> 30 stocks. Each sector gets slots in proportion to the market value of its scored companies, at least one each. Equal amounts at purchase; no rebalancing and no trimming, so winners can grow large.</li>
-      <li><b>Buying:</b> only companies in the top 20% of their sector that pass every buy check. A slot its sector cannot fill goes to the best such company elsewhere; otherwise it stays in cash.</li>
-      <li><b>Keeping:</b> every holding is kept, whatever its rank, checks, sector label or size.</li>
-      <li><b>Selling:</b> only when a company leaves the S&amp;P 500 (takeover, bankruptcy or removal), or after a very bad event (below). Gains are taxed only then, almost always after 24 months (Indian long-term capital gains: 12.5% instead of your slab rate). The money from a sale waits in cash and fills the empty slot at the next review.</li>
-      <li><b>Every morning</b> (about 09:05 India time, after the US filing day ends), the job reads each holding's new SEC filings, the S&amp;P 500 list and, for a bank, the FDIC's list of failed banks. A sale is booked at the next US close. Sold: a restatement, where earlier financial statements can no longer be relied on (8-K item 4.02); a bankruptcy item (1.03) when the filing's text shows the company itself filed or says it will, or its bank was put into receivership. From 13 January 2027, after a two-week dry run that only reports, also: a company missing from the S&amp;P 500 list on two trading days in a row (before that, sold at the next review), a bank closed by regulators, and an annual report still missing when its 15-day grace period ends. Flagged for you to check, without selling, because each can be harmless: other bankruptcy items (a subsidiary's case, a court confirming a plan), a material cyber incident (1.05), a debt default or early repayment demand (2.04), a delisting notice or change of stock exchange (3.01), a change of auditor (4.01, marked when the auditor resigned), a late annual or quarterly report, a fall of 25% or more against SPY in 5 trading days, a dividend cut by half or stopped, and no price for 2 trading days. Each sale, dry-run sale or flag is posted as an issue in the GitHub repository, which GitHub emails to the owner: at most one a day.</li>
-      <li><b>Changed tickers and takeovers:</b> a holding whose ticker changes keeps its place under the new ticker (found through its SEC number). One that stops trading, after a takeover or delisting, keeps its last value until it is sold as a company that left the S&amp;P 500.</li>
-      <li><b>Not used:</b> stop-losses, price targets, earnings blackouts, current ratio.</li>
-    </ol>
-    <p class="note">Based on Ball et al. (2016) and Foerster, Tsagarelis &amp; Wang (2017) on cash-based profitability, Gray &amp; Vogel (2012) on enterprise multiples, Asness, Moskowitz &amp; Pedersen (2013) on combining value with 12-month price trends, Pontiff &amp; Woodgate (2008) on share issuance, and Novy-Marx &amp; Velikov (2016) on buy/hold spreads. The cut-offs are round numbers chosen in advance and never tuned. Version 2.0 was frozen on 13 December 2026 before it was tested, and replaced version 1.1 on 15 December 2026 after the historical test: it beat 1.1 by 1.5 points a year after Indian tax, but trailed SPY by 2.5 points (figures after the market-value fix of 15 December). Version 2.1, from 15 December 2026 at the owner's request, keeps 2.0's buying and sells only when a company leaves the S&amp;P 500. It was chosen after seeing the test, so the test cannot judge it. Version 2.2, from 29 December 2026 at the owner's request, adds banks on measures from Fahlenbrach, Prilmeier &amp; Stulz (2018) on loan growth and from the 2023 bank failures on unrealised losses; it met the pass mark fixed before its test, which holds no full banking crisis. By the rule fixed before the test, an S&amp;P 500 index fund holds the core and this model runs on paper or with a small share, judged on two years of live results. See RULES.md.</p>
+  <section aria-labelledby="rules-h">
+    <h2 id="rules-h">Rules</h2>
+    <p class="rules-sum">Thirty profitable, cash-backed, sensibly priced S&amp;P 500 companies, each in the top 20% of its sector. Bought in equal amounts, held for years, and sold only when a company leaves the index or something very bad happens. Reviewed every 15 March and 15 September; checked every morning.</p>
+    <p class="note" id="rules-history"></p>
+    <details>
+      <summary>Read the full rules (version 2.2)</summary>
+      <ol class="rules">
+        <li><b>Universe.</b> Current S&amp;P 500 members, except Real Estate and every Financials company other than banks: their cash-flow and debt figures are not comparable with other companies'.</li>
+        <li><b>Buy checks</b>, from the latest SEC filings and prices. A company must pass all six:
+          <ul>
+            <li>net income over the last 12 months is positive;</li>
+            <li>operating cash flow is at least as large as net income;</li>
+            <li>operating cash flow ÷ total assets is in the top 40% of its sector;</li>
+            <li>debt ÷ total assets is not in the worst 20% of its sector;</li>
+            <li>its price return over 12 months, skipping the latest month, is not in the bottom 30% of its sector;</li>
+            <li>its share count did not grow faster than the top 20% of its sector over 12 months (adjusted for splits; unknown counts pass).</li>
+          </ul></li>
+        <li><b>Banks</b> (Diversified and Regional Banks, from 29 December 2026) are a group of their own with their own checks: a profit for common shareholders over 12 months; marked capital (equity after goodwill, other intangibles and losses on bonds held to maturity, as a share of tangible assets) not in the weakest 20% of banks; loan growth over 3 years not in the fastest 20%; and the trend and new-share checks, all against other banks. They are ranked half on marked capital, half on slow loan growth, and a bank whose capital falls into the weakest 20% at a review is sold.</li>
+        <li><b>Ranking, within each sector.</b> Half cash profitability (operating cash flow ÷ assets), half value: the average of EBIT ÷ enterprise value and operating cash flow ÷ enterprise value. Enterprise value = market value + debt − cash and short-term investments.</li>
+        <li><b>Portfolio.</b> 30 stocks. Each sector gets slots in proportion to the market value of its scored companies, at least one each. Equal amounts at purchase; no rebalancing and no trimming, so winners can grow large.</li>
+        <li><b>Buying.</b> Only companies in the top 20% of their sector that pass every buy check. A slot its sector cannot fill goes to the best such company elsewhere; otherwise it stays in cash.</li>
+        <li><b>Keeping.</b> Every holding is kept, whatever its rank, checks, sector label or size.</li>
+        <li><b>Selling.</b> Only when a company leaves the S&amp;P 500 (takeover, bankruptcy or removal), or after a very bad event (below). Gains are taxed only then, almost always after 24 months (Indian long-term capital gains: 12.5% instead of your slab rate). The money from a sale waits in cash and fills the empty slot at the next review.</li>
+        <li><b>Every morning</b>, at about 09:05 India time after the US filing day ends, the job reads each holding's new SEC filings, the S&amp;P 500 list and, for a bank, the FDIC's list of failed banks. A sale is booked at the next US close. Sold: a restatement, where earlier financial statements can no longer be relied on (8-K item 4.02); a bankruptcy item (1.03) when the filing's text shows the company itself filed or says it will, or its bank was put into receivership. From 13 January 2027, after a two-week dry run that only reports, also: a company missing from the S&amp;P 500 list on two trading days in a row (before that, sold at the next review), a bank closed by regulators, and an annual report still missing when its 15-day grace period ends. Flagged for you to check, without selling, because each can be harmless: other bankruptcy items (a subsidiary's case, a court confirming a plan), a material cyber incident (1.05), a debt default or early repayment demand (2.04), a delisting notice or change of stock exchange (3.01), a change of auditor (4.01, marked when the auditor resigned), a late annual or quarterly report, a fall of 25% or more against SPY in 5 trading days, a dividend cut by half or stopped, and no price for 2 trading days. Each sale, dry-run sale or flag is posted as an issue in the GitHub repository, which GitHub emails to the owner: at most one a day.</li>
+        <li><b>Changed tickers and takeovers.</b> A holding whose ticker changes keeps its place under the new ticker, found through its SEC number. One that stops trading, after a takeover or delisting, keeps its last value until it is sold as a company that left the S&amp;P 500.</li>
+        <li><b>Not used.</b> Stop-losses, price targets, earnings blackouts, current ratio.</li>
+      </ol>
+      <p class="note">Based on Ball et al. (2016) and Foerster, Tsagarelis &amp; Wang (2017) on cash-based profitability, Gray &amp; Vogel (2012) on enterprise multiples, Asness, Moskowitz &amp; Pedersen (2013) on combining value with 12-month price trends, Pontiff &amp; Woodgate (2008) on share issuance, Novy-Marx &amp; Velikov (2016) on buy/hold spreads, and, for banks, Fahlenbrach, Prilmeier &amp; Stulz (2018) on loan growth and the 2023 bank failures on unrealised losses. The cut-offs are round numbers chosen in advance and never tuned. Version 2.0 was frozen on 13 December 2026 before it was tested and replaced 1.1 on 15 December 2026: it beat 1.1 by 1.5 points a year after Indian tax but trailed SPY by 2.5 points. Version 2.1, from 15 December 2026 at the owner's request, keeps 2.0's buying and sells only when a company leaves the S&amp;P 500; it was chosen after seeing the test, so the test cannot judge it. Version 2.2, from 29 December 2026, adds banks; it met the pass mark fixed before its test, which holds no full banking crisis. By the rule fixed before the test, an S&amp;P 500 index fund holds the core and this model runs on paper or with a small share, judged on two years of live results. See <a href="https://github.com/vishalrana/investment/blob/main/RULES.md" target="_blank" rel="noopener">RULES.md</a>.</p>
+    </details>
   </section>
 </main>
 
 <footer class="wrap foot">
-  <p>Data: S&amp;P 500 list from Wikipedia; fundamentals from SEC EDGAR filings; prices from Yahoo Finance. Updated every morning, about 09:05 India time, by GitHub Actions. <span id="meta"></span></p>
-  <p>Model trades happen at the closing price before each review; use your own trade dates for tax. Check tax treatment with a CA.</p>
+  <p>Paper model for personal research, not investment advice. Model trades happen at the closing price before each review; use your own trade dates for tax, and check the tax treatment with a CA.</p>
+  <p>Data: the S&amp;P 500 list from Wikipedia; fundamentals and listing exchanges from SEC EDGAR; prices from Yahoo Finance. Charts open on TradingView. Updated every morning at about 09:05 India time by GitHub Actions. <span id="meta"></span></p>
 </footer>
 <script src="app.js"></script>
 </body>
