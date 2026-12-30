@@ -131,7 +131,33 @@
     const rank = { sell: 0, dry: 1, look: 1, buy: 2, info: 3 };
     const all = items.concat(buyItems.reverse()).map((it, i) => [it, i]);
     all.sort((a, b) => (rank[a[0].tag] - rank[b[0].tag]) || (a[1] - b[1]));
-    return { items: all.map(([it]) => it), sells, look };
+    const out = all.map(([it]) => it);
+    const m = state.market || {};
+    if (m.alert) out.unshift(marketItem(m));
+    return { items: out, sells, look, market: m.alert ? m : null };
+  }
+
+  // The market-fall buy alert: on from the first close 20% below the S&P 500's record until a new record.
+  const fall = (x) => (Math.abs(x) * 100).toFixed(1) + "%";
+  function marketItem(m) {
+    const a = m.alert, bl = a.buy_list, idx = esc(m.index || "S&P 500");
+    const stocks = bl && bl.stocks ? bl.stocks : [];
+    const chip = (t, title) => `<li><a href="${esc(chartUrl(t))}" target="_blank" rel="noopener" ` +
+      `title="${esc(title)}">${esc(t)}</a></li>`;
+    const held = stocks.filter((x) => x.held).length;
+    const heldText = !held ? "" : held === stocks.length ? " (all held already)"
+      : ` (${held} of them held already)`;
+    const list = stocks.length
+      ? `Stocks passing every buy check on ${fmtDate(bl.date)}, best first${heldText}, and SPY as the simple alternative. `
+      : bl ? `No stock passed every buy check on ${fmtDate(bl.date)}; SPY is the simple choice. `
+        : "The list of stocks passing every buy check is retried daily; SPY is the simple choice meanwhile. ";
+    return { tag: "buy", label: "Buy",
+      title: `The ${idx} closed ${fall(a.below_record)} below its record on ${fmtDate(a.date)}`,
+      body: `${esc(a.history || "")} Now ${fall(m.below_record)} below the record of ${fmtDate(m.record_date)}. ` +
+        list + "Nothing is sold, and the model portfolio does not trade on this alert.",
+      chips: stocks.map((x) => chip(x.ticker, `${x.name}, ${x.sector}, rank ${Math.round(x.rank)}` +
+        `${x.held ? ", already held" : ""}: chart on TradingView`)).join("") +
+        chip("SPY", "SPY, the whole S&P 500 in one fund: chart on TradingView") };
   }
 
   // ------------------------------------------------------------------ top of the page
@@ -144,6 +170,12 @@
     else if (stale) { text = `No check since ${india(state.last_run, { day: "numeric", month: "short" })}.`; mood = "look"; }
     else if (todo.sells) {
       text = (todo.sells === 1 ? "One holding is being sold" : `${todo.sells} holdings are being sold`) +
+        (todo.look ? `, and ${todo.look === 1 ? "one more thing needs" : todo.look + " more things need"} a look.` : ".");
+      mood = "look";
+    }
+    else if (todo.market && todo.market.below_record <= (todo.market.line ?? -0.2)) {
+      // the headline while the index is still 20% or more down; the to-do item stays until a new record
+      text = `Buy alert: the ${todo.market.index || "S&P 500"} is ${fall(todo.market.below_record)} below its record` +
         (todo.look ? `, and ${todo.look === 1 ? "one more thing needs" : todo.look + " more things need"} a look.` : ".");
       mood = "look";
     }

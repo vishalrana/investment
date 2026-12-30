@@ -34,7 +34,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from invest import config, portfolio, prices as price_mod, screen, sec, universe
+from invest import config, market as market_mod, portfolio, prices as price_mod, screen, sec, universe
 from invest import rules as rules_mod
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -166,19 +166,20 @@ def log_coverage(table: pd.DataFrame, metrics: Dict[int, Dict]) -> None:
                     f" [{extra}]" if extra else "")
 
 
-def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Dict[str, Any]:
-    rules = rules_mod.active()
+def score_universe(client: sec.SecClient, today: dt.date, rules: rules_mod.Rules, extra_tickers: Iterable[str] = (),
+                   since: Optional[str] = None):
+    """What a review reads: the S&P 500 list, prices and SEC filings, every company scored under `rules`.
+    Returns (universe, scored table, prices, price date). Raises ReviewAborted when the data are too thin."""
     trend = rules.value_measure == "ev"      # rules 2.0 reads a year of prices and the split history
     uni = universe.load_sp500()
     if rules.banks:
         uni = universe.with_bank_group(uni)
     active = uni[~uni["sector"].isin(config.EXCLUDED_SECTORS)]
     banks = {int(c) for c in active.loc[active["sector"] == config.BANK_GROUP, "cik"]}
-    held_tickers = [p["ticker"] for p in state["positions"]]
-    tickers = list(uni["ticker"]) + held_tickers + list(config.BENCHMARKS)
+    tickers = list(uni["ticker"]) + list(extra_tickers) + list(config.BENCHMARKS)
     start = today - dt.timedelta(days=config.PRICE_HISTORY_DAYS if trend else 21)
-    if state.get("price_date"):
-        start = min(start, dt.date.fromisoformat(state["price_date"]) - dt.timedelta(days=10))
+    if since:
+        start = min(start, dt.date.fromisoformat(since) - dt.timedelta(days=10))
     px = price_mod.fetch(tickers, start, actions=trend)
     universe_missing = [t for t in px.missing if t in set(active["ticker"])]
     if len(universe_missing) > config.MAX_FETCH_FAILURE_SHARE * len(active):
@@ -205,6 +206,15 @@ def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> 
         with_trend = float(in_scope["mom"].notna().mean()) if len(in_scope) else 0.0
         if with_trend < config.MIN_TREND_SHARE:
             raise ReviewAborted(f"12-month price trend missing for {1 - with_trend:.0%} of the scored companies.")
+    return uni, table, px, price_date
+
+
+def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Dict[str, Any]:
+    rules = rules_mod.active()
+    trend = rules.value_measure == "ev"
+    uni, table, px, price_date = score_universe(client, today, rules, [p["ticker"] for p in state["positions"]],
+                                                state.get("price_date"))
+    in_scope = table[table["scored"]]
 
     portfolio.update_values(state, px)
     summary = portfolio.review(state, table, price_date, today, rules)
@@ -234,6 +244,65 @@ def run_review(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> 
     write_json(REVIEW_PATH, details)
     write_json(ARCHIVE_DIR / f"review-{today.isoformat()}.json", details)
     return summary
+
+
+def buy_list(state: Dict[str, Any], client: sec.SecClient, today: dt.date,
+             rules: Optional[rules_mod.Rules] = None) -> Dict[str, Any]:
+    """For the market-fall buy alert: the stocks that pass every buy check and stand in their group's buy zone
+    today, best first (what a review would choose from). Nothing is bought; the portfolio is not touched."""
+    rules = rules or rules_mod.active()
+    uni, table, px, price_date = score_universe(client, today, rules, [p["ticker"] for p in state["positions"]])
+    held = {int(p["cik"]) for p in state["positions"] if p.get("cik") is not None}
+    zone = table[table["scored"] & table["buyable"] & (table["composite_pct"] >= rules.buy_pct)]
+    zone = zone.sort_values(["composite_pct", "composite", "cfa_pct", "ticker"], ascending=[False, False, False, True])
+    stocks = [{"ticker": str(r.ticker), "name": str(r.name or ""), "sector": str(r.sector),
+               "rank": round(float(r.composite_pct), 1), "held": int(r.cik) in held}
+              for r in zone.itertuples(index=False)]
+    return {"date": price_date.isoformat(), "stocks": stocks, "passed": int(table["buyable"].sum()),
+            "scored": int(table["scored"].sum())}
+
+
+def market_check(state: Dict[str, Any], client: sec.SecClient, px, today: dt.date,
+                 report: Dict[str, Any]) -> List[str]:
+    """The market-fall buy alert (config.MARKET_*): moves the S&P 500's record close forward and, when the index
+    first closes 20% or more below it, lists the stocks passing every buy check (retried on later runs if the
+    list cannot be built). Puts what the owner should hear in report["market_alert"]. Never trades."""
+    name = config.MARKET_INDEX_NAME
+    closes = px.close.get(config.MARKET_INDEX) if px is not None else None
+    if closes is None or closes.dropna().empty:
+        return [f"No {name} price today; the market-fall alert was not checked."]
+    closes = closes.dropna()
+    warnings: List[str] = []
+    if not (state.get("market") or {}).get("record"):        # first run: find the record far back
+        try:
+            longer = price_mod.fetch([config.MARKET_INDEX], dt.date.fromisoformat(config.MARKET_HISTORY_START))
+            back = longer.close.get(config.MARKET_INDEX)
+            if back is not None and not back.dropna().empty:
+                closes = pd.concat([back.dropna(), closes])
+        except Exception as e:  # noqa: BLE001 - the recent prices set the record instead
+            warnings.append(f"{name} history not read ({e!r}); its record is taken from the last 400 days.")
+    state["market"], started = market_mod.update(state.get("market"), closes)
+    alert = state["market"].get("alert")
+    if not alert:
+        return warnings
+    built = False
+    if started or alert.get("buy_list") is None:
+        try:
+            alert["buy_list"] = buy_list(state, client, today)
+            alert.pop("buy_list_error", None)
+            built = True
+        except Exception as e:  # noqa: BLE001 - the alert still goes out; the list is retried tomorrow
+            logger.exception("Buy list for the market-fall alert not built")
+            alert["buy_list"] = None
+            alert["buy_list_error"] = str(e)[:300]
+            warnings.append(f"Buy list for the market-fall alert not built ({e}); retried tomorrow.")
+    alert["history"] = config.MARKET_ALERT_HISTORY
+    if started or built:
+        m = state["market"]
+        report["market_alert"] = {"started": started, "alert": alert, "close": m["close"], "date": m["date"],
+                                  "record": m["record"], "record_date": m["record_date"],
+                                  "below_record": m["below_record"]}
+    return warnings
 
 
 # ----------------------------------------------------------------------------
@@ -504,7 +573,8 @@ def daily(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Tuple
     """The run between reviews: prices, sales booked at the close since the last run, and the daily check.
     New sale rules only report what they would sell before config.DAILY_SELL_FROM."""
     warnings: List[str] = []
-    report: Dict[str, Any] = {"no_price": [], "selling": [], "would_sell": [], "flags": [], "price_flags": []}
+    report: Dict[str, Any] = {"no_price": [], "selling": [], "would_sell": [], "flags": [], "price_flags": [],
+                              "market_alert": None}
     tickers = [p["ticker"] for p in state["positions"]] + list(state["benchmarks"])
     px = None
     if tickers:
@@ -512,7 +582,7 @@ def daily(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Tuple
                 [dt.date.fromisoformat(b["price_date"]) for b in state["benchmarks"].values()]
         start = min(min(dates) - dt.timedelta(days=10), today - dt.timedelta(days=400))
         try:
-            px = price_mod.fetch(tickers + ["SPY"], start, actions=True)
+            px = price_mod.fetch(tickers + ["SPY", config.MARKET_INDEX], start, actions=True)
             warnings += portfolio.update_values(state, px)
         except Exception as e:  # noqa: BLE001 - keep the last values; try again tomorrow
             px = None
@@ -547,6 +617,7 @@ def daily(state: Dict[str, Any], client: sec.SecClient, today: dt.date) -> Tuple
     report.update(out)
     if px is not None:
         report["price_flags"] = price_flags(state, px, market_day)
+        warnings += market_check(state, client, px, today, report)
     return warnings, report
 
 
@@ -557,10 +628,41 @@ def _plural(n: int, word: str) -> str:
     return f"{n} {word}" + ("" if n == 1 else "s")
 
 
+def market_lines(info: Dict[str, Any]) -> List[str]:
+    """The buy-alert part of the owner's note: the fall, what history says, and the stocks to choose from."""
+    a = info["alert"]
+    name = config.MARKET_INDEX_NAME
+    lines = [f"### Buy alert: the {name} is {abs(info['below_record']):.1%} below its record",
+             f"The {name} closed at {a['close']:,.2f} on {a['date']}, {abs(a['below_record']):.1%} below its record "
+             f"close of {a['record']:,.2f} on {a['record_date']}"
+             + (f" (latest close {info['close']:,.2f} on {info['date']})." if info.get("date") != a["date"] else "."),
+             "", config.MARKET_ALERT_HISTORY,
+             "", "Nothing is sold, and the model portfolio does not trade on this alert. It is for money you have "
+                 "set aside.", ""]
+    bl = a.get("buy_list")
+    if bl and bl.get("stocks"):
+        lines.append(f"**Stocks passing every buy check on {bl['date']}**, best first (rank within the sector; "
+                     '"held" means already in the model portfolio):')
+        lines += [f"- **{x['ticker']}** {x['name']}, {x['sector']}, rank {x['rank']:.0f}"
+                  + (" (held)" if x.get("held") else "") for x in bl["stocks"]]
+        lines.append(f"- Or **SPY**: the whole {name} in one fund.")
+    elif bl is not None:
+        lines.append(f"No stock passed every buy check on {bl['date']}; SPY, the whole {name} in one fund, is "
+                     f"the simple choice.")
+    else:
+        lines.append(f"The list of stocks passing every buy check could not be built today "
+                     f"({a.get('buy_list_error') or 'data unavailable'}); it is retried tomorrow. SPY, the whole "
+                     f"{name} in one fund, is the simple choice meanwhile.")
+    lines += ["", f"The alert stays on the site until the {name} makes a new record close, which also re-arms it.", "",
+              "---", ""]
+    return lines
+
+
 def owner_note(today: dt.date, message: str, ok: bool, reviewed: bool, alerts: List[Dict[str, Any]],
                actions: List[Dict[str, Any]], no_price: List[Dict[str, Any]],
                selling: Optional[List[Dict[str, Any]]] = None, would_sell: Optional[List[Dict[str, Any]]] = None,
-               flags: Optional[List[Dict[str, Any]]] = None) -> Optional[Tuple[str, str]]:
+               flags: Optional[List[Dict[str, Any]]] = None,
+               market_alert: Optional[Dict[str, Any]] = None) -> Optional[Tuple[str, str]]:
     """Title and Markdown body of a note for the owner, or None when nothing needs their attention: sales
     decided (booked at the next close) or booked, what the dry run of the new sale rules would sell, 8-K
     alerts and price or dividend flags, trades, ticker or SEC-number changes, holdings without a price, a
@@ -596,10 +698,14 @@ def owner_note(today: dt.date, message: str, ok: bool, reviewed: bool, alerts: L
         parts.append(_plural(len(ids), "ticker or SEC number change"))
     if no_price:
         parts.append("no price for " + _plural(len(no_price), "holding"))
+    if market_alert:
+        parts.insert(0, f"buy alert, the {config.MARKET_INDEX_NAME} is 20% below its record"
+                     if market_alert.get("started") else "buy list for the market-fall alert")
     if not parts:
         return None
     title = f"Investment engine {today.isoformat()}: " + ", ".join(parts)
-    lines = [message, ""]
+    lines = market_lines(market_alert) if market_alert else []
+    lines += [message, ""]
     if selling:
         lines.append("### Selling at the next close")
         lines += [f"- **{a['ticker']}** ({a.get('name') or ''}): {a['reason']}." for a in selling]
@@ -740,7 +846,8 @@ def main(argv: List[str]) -> int:
                             "sell_new": today.isoformat() >= config.DAILY_SELL_FROM}
     note = owner_note(today, message, code == 0, reviewed, state["alerts"][n_alerts:],
                       state["actions"][n_actions:], report.get("no_price") or [],
-                      report.get("selling"), report.get("would_sell"), report.get("price_flags"))
+                      report.get("selling"), report.get("would_sell"), report.get("price_flags"),
+                      report.get("market_alert"))
     if continued:                                      # the rules changed without a new portfolio (2.1 -> 2.2)
         what = f"rules {rules.name} now apply"
         note = (f"Investment engine {today.isoformat()}: {what}", f"{message}\n\nPortfolio: {config.SITE_URL}\n") \

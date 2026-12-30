@@ -107,6 +107,21 @@ MIN_TREND_SHARE = 0.90           # rules 2.0: abort if under 90% of scored compa
 # Benchmarks the model portfolio is tracked against.
 BENCHMARKS = ("SPY", "QUAL")
 
+# Market-fall buy alert (30 December 2026, at the owner's request). Every daily run reads the S&P 500 index
+# with the holdings' prices. The first close 20% or more below the index's record close raises a buy alert for
+# money the owner has set aside: a GitHub issue and a Buy item on the site listing the stocks that pass every
+# buy check that day, with SPY as the simple alternative. The model portfolio does not trade on it and nothing
+# is sold. The alert stays on until the index makes a new record close, which also re-arms it.
+MARKET_INDEX = "^GSPC"
+MARKET_INDEX_NAME = "S&P 500"
+MARKET_FALL_LINE = -0.20
+MARKET_HISTORY_START = "1985-01-01"   # the first run reads the index from here to find its record close
+MARKET_ALERT_HISTORY = (
+    "The S&P 500 first closed 20% below a record 12 times from 1928 to 2022. A year later it was higher in 9 of "
+    "them (median +23% with dividends), and over the next three years it returned a median of 14% a year; but "
+    "4 times (1929, 1973, 2001 and 2008) it first fell another 34% to 81%. So it has been a good time to invest "
+    "money you have set aside and can leave alone for three years or more.")
+
 STARTING_VALUE = 100.0
 
 # Where the owner reads the portfolio; linked from the notes the weekly job posts as GitHub issues.
