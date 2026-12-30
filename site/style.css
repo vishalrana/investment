@@ -1,4 +1,4 @@
-/* Quality portfolio. One column, hairlines and white space instead of boxes; the answer first. */
+/* Quality Hold. One column, hairlines and white space instead of boxes; the answer first. */
 :root {
   color-scheme: light;
   --paper: #ffffff;
@@ -6,13 +6,11 @@
   --ink-2: #5a6372;        /* secondary text */
   --ink-3: #6b7280;        /* axis ticks, fine print (4.8:1 on white) */
   --rule: #e3e6eb;         /* hairlines */
-  --rule-2: #c7ccd4;       /* chart baseline, open slots */
+  --rule-2: #c7ccd4;       /* chart baseline, table header line */
   --wash: #f3f5f8;         /* row hover, chips */
   --link: #1b64be;
   --s-model: #257de0;      /* the model: the one coloured series */
   --s-bench: #4b5563;      /* SPY */
-  --s-ctx: #8d94a0;        /* QUAL, equal-weight universe */
-  --s-spare: #9dc8f7;      /* a slot filled from another sector */
   --up: #006c10;
   --down: #b42318;
   --good: #0aac23;
@@ -37,8 +35,6 @@
     --link: #6aabf1;
     --s-model: #338ced;
     --s-bench: #c3c8d0;
-    --s-ctx: #7d8591;
-    --s-spare: #5d6f8a;
     --up: #53c556;
     --down: #eb6263;
     --tip: #23272e;
@@ -94,15 +90,8 @@ h3 { font: 600 16px/1.3 var(--sans); margin: 28px 0 6px; }
 .head { display: flex; align-items: baseline; gap: 12px; }
 .head h2 { margin-bottom: 6px; }
 .count { margin: 0; color: var(--ink-3); font-size: 15px; }
-.hint, .note, .lead-s, .sub { color: var(--ink-2); font-size: 14px; max-width: 72ch; margin: 0 0 12px; }
+.note, .lead-s { color: var(--ink-2); font-size: 14px; max-width: 72ch; margin: 0 0 12px; }
 .note { color: var(--ink-3); margin-top: 10px; }
-.lead { font: 500 21px/1.4 var(--serif); margin: 0 0 6px; max-width: 40em; }
-.fine { color: var(--ink-2); font-size: 14px; max-width: 76ch; }
-.fine p { margin: 0 0 10px; }
-ul.fine { padding-left: 18px; margin: 8px 0 4px; }
-ul.fine li { margin-bottom: 8px; }
-.points { padding-left: 18px; margin: 18px 0 8px; max-width: 76ch; }
-.points li { margin-bottom: 8px; }
 .up { color: var(--up); } .down { color: var(--down); }
 
 /* To do */
@@ -132,7 +121,6 @@ table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
 .t td.wrap-ok { white-space: normal; min-width: 12em; }
 .t .num { text-align: right; font-variant-numeric: tabular-nums; }
 .t tbody tr:hover td { background: var(--wash); }
-.t tr.strong td { font-weight: 600; }
 .t th button { all: unset; cursor: pointer; }
 .t th button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .t th[aria-sort] button::after { content: ""; display: inline-block; margin-left: 4px; border: 4px solid transparent; vertical-align: 1px; }
@@ -144,29 +132,6 @@ table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
 .sub2 { display: none; color: var(--ink-3); font-size: 13px; }
 .flag { color: var(--down); }
 .mark { font-size: 13px; color: var(--ink-3); }
-.mark.held { color: var(--ink-2); font-weight: 500; }
-.fails { color: var(--ink-3); }
-
-/* Slots: one square per portfolio slot */
-.slots { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; column-gap: 16px; row-gap: 6px; margin-top: 12px; align-items: center; max-width: 760px; }
-.slots .sn { font-size: 14px; color: var(--ink-2); }
-.slots .sq { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-.slots i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: var(--s-model); }
-.slots i.spare { background: var(--s-spare); }
-.slots i.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rule-2); }
-.slots .sc { margin-left: 8px; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.slot-key { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
-.slot-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--s-model); }
-.slot-key i.spare { background: var(--s-spare); }
-.slot-key i.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rule-2); }
-
-/* Controls */
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 6px 0 12px; }
-.seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 8px; padding: 2px; }
-.seg button { font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 500; }
-.check { font-size: 14px; color: var(--ink-2); display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
-.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--link); }
 
 /* Charts */
 .chart { position: relative; margin: 8px 0 0; }
@@ -178,7 +143,6 @@ table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
 .chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .ln.model { stroke: var(--s-model); }
 .chart .ln.bench { stroke: var(--s-bench); }
-.chart .ln.ctx { stroke: var(--s-ctx); }
 .chart .end { stroke: var(--paper); stroke-width: 2; }
 .chart .end.model { fill: var(--s-model); }
 .chart .endlab { fill: var(--ink); font: 600 13px var(--sans); font-variant-numeric: tabular-nums; }
@@ -186,7 +150,7 @@ table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
 .chart .hit { fill: transparent; cursor: crosshair; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 16px; height: 2px; margin-right: 6px; vertical-align: 4px; border-radius: 1px; }
-.legend i.model { background: var(--s-model); } .legend i.bench { background: var(--s-bench); } .legend i.ctx { background: var(--s-ctx); }
+.legend i.model { background: var(--s-model); } .legend i.bench { background: var(--s-bench); }
 .tip { position: absolute; pointer-events: none; background: var(--tip); border: 1px solid var(--tip-line); border-radius: 8px;
   padding: 8px 10px; font-size: 13px; min-width: 150px; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
 .tip .d { color: var(--ink-2); margin-bottom: 4px; }
@@ -194,7 +158,7 @@ table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
 .tip .row b { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4.5em; }
 .tip .row span { color: var(--ink-2); }
 .tip i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
-.tip i.model { background: var(--s-model); } .tip i.bench { background: var(--s-bench); } .tip i.ctx { background: var(--s-ctx); }
+.tip i.model { background: var(--s-model); } .tip i.bench { background: var(--s-bench); }
 .chart details { margin-top: 8px; }
 
 /* Folded detail */
@@ -204,7 +168,6 @@ details > summary::-webkit-details-marker { display: none; }
 details > summary::before { content: ""; width: 0; height: 0; border: 5px solid transparent; border-left-color: currentColor; border-right-width: 0; transition: transform .12s; }
 details[open] > summary::before { transform: rotate(90deg); }
 details[open] > summary { margin-bottom: 10px; }
-#rank-box { margin-top: 24px; }
 
 .rules-sum { max-width: 68ch; margin: 0 0 6px; }
 .rules { padding-left: 20px; max-width: 76ch; }
@@ -230,20 +193,19 @@ details[open] > summary { margin-bottom: 10px; }
   .figures > div:nth-child(3) { grid-column: 1 / -1; border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
   .figures .v { font-size: 24px; }
   section { padding-top: 40px; }
+  .head { display: block; }
+  .head h2 { margin-bottom: 2px; }
+  .count { margin-bottom: 10px; }
   h2 { font-size: 22px; }
-  .lead { font-size: 19px; }
   .todo > li { grid-template-columns: 1fr; gap: 6px; }
   .opt { display: none; }
   .sub2 { display: block; }
   .t td.co-cell { white-space: normal; }
-  .slots { grid-template-columns: 1fr; row-gap: 2px; }
-  .slots .sq { margin-bottom: 8px; }
-  .slots i { width: 13px; height: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   details > summary::before { transition: none; }
 }
 @media print {
-  .bar, .controls, .skip { display: none; }
+  .bar, .skip { display: none; }
   details { display: block; }
 }
